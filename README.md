@@ -1,0 +1,105 @@
+# cadence.
+
+A minimalist rhythm game that turns familiar melodies into flowing light, tactile interactions, and precise musical timing.
+
+**[Play it in your browser](https://cadence-game.vercel.app)**
+
+![Gameplay: notes of light travel down four strings and land on frosted keys](media/gameplay-loop.webp)
+
+Notes travel along four strings of light. When one meets its ring, play the key beneath it, and the melody sounds under your hands while the accompaniment carries on around you. Miss a note and the music keeps going; you simply hear where it should have been.
+
+## How to play
+
+| | |
+| --- | --- |
+| Keys | <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>, or the arrow keys. All four can be changed in settings. |
+| Touch | Tap the four keys, with as many fingers as you like |
+| Pause | <kbd>Esc</kbd> |
+
+- **Taps** are round lights.
+- **Holds** trail a ribbon. Keep the key down until the ribbon runs out.
+- **Chords** are joined by a bar. Play both keys together.
+- **Glides** are diamonds on a bright line. On a touchscreen you can slide through them.
+
+If hits feel early or late, open settings and choose *set timing by ear*. Bluetooth headphones usually need it.
+
+## The music
+
+| Piece | Composer | Played here | easy | normal | hard |
+| --- | --- | --- | --- | --- | --- |
+| Für Elise | Beethoven | Complete, without repeats | 2 | 4 | 7 |
+| Clair de lune | Debussy | Bars 1–26 and 66–72 | 2 | 4 | 6 |
+| Ode to Joy | Beethoven | Complete hymn, two verses | 1 | 3 | 5 |
+| Canon in D | Pachelbel | Bars 1–24 and the final bar | 1 | 4 | 6 |
+| Moonlight Sonata | Beethoven | First movement, bars 1–4 and 42–69 | 1 | 3 | 5 |
+| Rondo alla Turca | Mozart | Complete, without repeats | 3 | 5 | 9 |
+
+The notes come from published editions, not from memory or transcription, and the sound is a sampled Yamaha C5 grand. Sources and licenses are in [CREDITS.md](CREDITS.md).
+
+![Choosing a piece: each melody is drawn as a ring](media/library.webp)
+
+Every piece has a portrait: its melody bent into a ring, where the angle is time and the distance from the circle is pitch. It starts dark when you play and lights up with each note you land, so the finished ring is a record of your performance.
+
+![Results: a completed ring](media/results.webp)
+
+## How it works
+
+**The audio clock is in charge.** Song position is always derived from `AudioContext.currentTime`, never counted in frames. Input events carry the browser's own timestamps, which are mapped onto the audio clock and corrected for output latency and personal calibration. Frame rate can change how the game looks but not how it is judged.
+
+**You play the melody.** Each piece ships as a rendered accompaniment and a separate bank of melody notes. Hitting a key plays its own note at once, and any melody notes between keys follow in musical time. Both go through the same live room reverb, so they sound like one piano.
+
+**Drawing is raw WebGL 2.** There is no rendering library. Keys are signed distance fields shaded as frosted resin, ribbons are strips that know their distance from their own spine, and the ring is one instanced curve. Springs are solved exactly, so motion is identical at any frame rate and can be interrupted at any moment. Effects come from fixed pools.
+
+**Charts are made with musical rules.** `tools/chart.py` chooses which melody notes to play by metric weight, then assigns lanes so that rising phrases move right and repeated motifs repeat their shape.
+
+### Scoring
+
+| Judgment | Window | Worth |
+| --- | --- | --- |
+| perfect | ±45 ms | 100% |
+| great | ±95 ms | 80% |
+| good | ±150 ms | 50% |
+| miss | | 0% |
+
+Windows are 20% wider on easy. Holds earn 70% for the press and 30% for the hold. Accuracy is the share of available worth you earned, and the score is `900,000 × accuracy + 100,000 × longest combo ÷ notes`. Ranks are S from 95%, A from 88%, B from 75%, and C below that. Best scores stay in your browser.
+
+## Development
+
+Requires Node 22 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+| Command | |
+| --- | --- |
+| `npm run build` | Production build in `dist` |
+| `npm test` | Timing, judging and chart tests on a simulated clock |
+| `npm run test:browser` | Plays the built game in Chrome with real input events (needs Playwright's Chromium or an installed Chrome) |
+| `npm run measure -- frames` | Frame pacing; `audio` and `full` record the output and play a whole piece |
+| `npm run media` | Re-renders the pictures in this README (needs ffmpeg) |
+
+Add `?song=moonlight&level=hard` to open on a piece, or `?auto` to watch the game play itself.
+
+### Rebuilding the music
+
+The rendered audio is committed, so this is only needed to change an arrangement. It needs Python 3.12, ffmpeg and the FLAC samples of [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) (about 800 MB).
+
+```bash
+pip install -r tools/requirements.txt
+python tools/build.py --scores tools/scores --piano path/to/samples
+```
+
+```
+src/audio    clock, loading, mixing
+src/game     charts, judging, scoring, sessions
+src/render   shaders, strings, keys, rings, effects
+src/ui       screens and dialogs
+tools        scores to performances, stems and charts
+tests        unit tests and browser scenarios
+```
+
+## License
+
+Code is [MIT](LICENSE). Music, samples and type are credited in [CREDITS.md](CREDITS.md).
