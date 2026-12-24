@@ -29,5 +29,5 @@ Gameplay media shows the built-in autoplay, rendered frame by frame.
 
 **Links**
 
-- Play: https://cadence-game.vercel.app
+- Play: https://cadence-game-green.vercel.app
 - Source: https://github.com/yoonmax/cadence
