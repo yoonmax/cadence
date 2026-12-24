@@ -1,0 +1,83 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { LEVELS, unpackSong } from '../../src/game/song.js';
+import { Judge } from '../../src/game/judge.js';
+import { Score } from '../../src/game/score.js';
+import { Store } from '../../src/store.js';
+
+const read = (path) => JSON.parse(readFileSync(new URL(`../../public/audio/${path}`, import.meta.url)));
+const library = read('library.json').songs;
+
+const names = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const spell = (midi) => names[midi % 12] + (Math.floor(midi / 12) - 1);
+
+// Opening notes as printed in the editions credited in the README.
+const OPENINGS = {
+  'fur-elise': 'E5 Eb5 E5 Eb5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 Ab4 B4 C5',
+  'ode-to-joy': 'B4 B4 C5 D5 D5 C5 B4 A4 G4 G4 A4 B4 B4 A4 A4',
+  'turkish-march': 'B4 A4 Ab4 A4 C5 D5 C5 B4 C5 E5 F5 E5 Eb5 E5 B5 A5 Ab5 A5 B5 A5 Ab5 A5 C6',
+  moonlight: 'Ab3 C#4 E4 Ab3 C#4 E4 Ab3 C#4 E4 Ab3 C#4 E4',
+  'canon-in-d': 'D3 A2 B2 F#2 G2 D2 G2 A2 F#5 E5 D5 C#5 B4 A4 B4 C#5',
+};
+
+describe.each(library.map((s) => [s.id]))('%s', (id) => {
+  const song = unpackSong(read(`${id}/song.json`));
+
+  it('carries complete metadata and a licensed source', () => {
+    for (const field of ['title', 'composer', 'key', 'meter', 'bpm', 'duration', 'extent']) expect(song[field]).toBeTruthy();
+    expect(song.source.license).toMatch(/Public Domain|CC BY/);
+    expect(song.source.url).toMatch(/^https:\/\/www\.mutopiaproject\.org/);
+  });
+
+  it('opens with the notes of the published score', () => {
+    if (!OPENINGS[id]) return;
+    const expected = OPENINGS[id].split(' ');
+    expect(song.melody.slice(0, expected.length).map((n) => spell(n.midi)).join(' ')).toBe(expected.join(' '));
+  });
+
+  it.each(LEVELS)('has a sound %s chart', (level) => {
+    const { notes } = song.charts[level];
+    const owners = notes.flatMap((n) => n.tones).sort((a, b) => a - b);
+    expect(owners).toEqual(song.melody.map((_, i) => i));
+    const free = [-1, -1, -1, -1];
+    let previous = 0;
+    for (const n of notes) {
+      expect(n.time).toBeGreaterThanOrEqual(previous);
+      expect(n.time - free[n.lane]).toBeGreaterThan(0.11);
+      expect(Math.min(...n.tones.map((t) => Math.abs(song.melody[t].time - n.time)))).toBeLessThan(0.02);
+      free[n.lane] = n.time + n.duration;
+      previous = n.time;
+    }
+    expect(notes.at(-1).time).toBeLessThan(song.duration);
+  });
+
+  it.each(LEVELS)('can be played flawlessly on %s and finishes', (level) => {
+    const { notes } = song.charts[level];
+    const judge = new Judge(notes);
+    const score = new Score(notes.length);
+    const acts = notes.flatMap((n) => [[n.time, 0, n.lane], ...(n.duration ? [[n.time + n.duration - 0.05, 1, n.lane]] : [])]);
+    acts.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    for (const [time, up, lane] of acts) (up ? judge.release(lane, time) : judge.press(lane, time)).forEach((e) => score.apply(e));
+    expect(judge.finished).toBe(true);
+    expect(score.summary()).toMatchObject({ score: 1000000, rank: 'S', fullCombo: true });
+  });
+});
+
+describe('storage', () => {
+  const memory = () => {
+    const map = new Map();
+    return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };
+  };
+  it('keeps the better of two performances across visits', () => {
+    const disk = memory();
+    const first = new Store(disk);
+    expect(first.record('x', 'easy', { score: 10, accuracy: 0.9, rank: 'A', maxCombo: 3 })).toBe(true);
+    expect(first.record('x', 'easy', { score: 5, accuracy: 0.8, rank: 'B', maxCombo: 2 })).toBe(false);
+    expect(new Store(disk).bestFor('x', 'easy').score).toBe(10);
+  });
+  it('survives corrupt data', () => {
+    const disk = memory();
+    disk.setItem('cadence.v1', '{oops');
+    expect(new Store(disk).settings.keys).toHaveLength(4);
+  });
+});
