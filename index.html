@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>cadence.</title>
+    <meta name="description" content="A minimalist rhythm game that turns familiar melodies into flowing light, tactile interactions, and precise musical timing." />
+    <meta name="theme-color" content="#101925" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="cadence." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="cadence." />
+    <meta property="og:description" content="Every note, in motion. A minimalist rhythm game for four keys and six piano pieces." />
+    <meta property="og:url" content="https://cadence-game.vercel.app/" />
+    <meta property="og:image" content="https://cadence-game.vercel.app/card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div id="ui"></div>
+    <p id="announce" class="visually-hidden" role="status" aria-live="polite"></p>
+    <noscript><p class="fallback">cadence. needs JavaScript to play.</p></noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

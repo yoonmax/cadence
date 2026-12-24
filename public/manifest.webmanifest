@@ -1,0 +1,13 @@
+{
+  "name": "cadence.",
+  "short_name": "cadence.",
+  "description": "A minimalist rhythm game played on four keys of light.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "background_color": "#101925",
+  "theme_color": "#101925",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

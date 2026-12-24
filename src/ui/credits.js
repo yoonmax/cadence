@@ -1,0 +1,19 @@
+import { dialog, h } from './dom.js';
+
+export function creditsDialog(songs) {
+  const link = (text, href) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+  const node = dialog('credits',
+    h('header', h('h2', 'credits'), h('button.quiet', { type: 'button', onclick: () => node.close() }, 'done')),
+    h('h3', 'scores'),
+    h('ul', songs.map(({ title, composer, source }) => h('li',
+      h('strong', `${title}, ${composer}`),
+      h('span', link('Mutopia Project', source.url), `, typeset by ${source.editor}. `,
+        source.licenseUrl ? link(source.license, source.licenseUrl) : source.license, '.')))),
+    h('p.fine', 'The scores were excerpted, given tempo, dynamics and pedaling, and arranged for four keys. Song data for Moonlight Sonata is shared under CC BY-SA 2.5.'),
+    h('h3', 'piano'),
+    h('p.fine', link('Salamander Grand Piano V3', 'https://archive.org/details/SalamanderGrandPianoV3'), ' by Alexander Holm, a Yamaha C5 recorded at sixteen touches. ',
+      link('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'), '. Samples were tuned, trimmed and mixed; interface sounds come from its keys, pedals and strings.'),
+    h('h3', 'type'),
+    h('p.fine', link('Outfit', 'https://github.com/Outfitio/Outfit-Fonts'), ' by The Outfit Project Authors, SIL Open Font License 1.1.'));
+  return node;
+}
