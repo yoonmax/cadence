@@ -1,4 +1,4 @@
-import { loadClip, loadJson } from './loader.js';
+import { decodeClip, download, loadClip, loadJson } from './loader.js';
 import { AudioClock } from './timeline.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}audio`;
@@ -38,7 +38,7 @@ export class AudioEngine {
     const { ctx } = this;
     this.limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 2, ratio: 16, attack: 0.002, release: 0.16 });
     this.limiter.connect(ctx.destination);
-    this.master = new GainNode(ctx, { gain: 1 });
+    this.master = new GainNode(ctx, { gain: 0.8 });
     this.master.connect(this.limiter);
     this.room = new ConvolverNode(ctx, { disableNormalization: true });
     this.roomLevel = new GainNode(ctx, { gain: ROOM });
@@ -91,6 +91,28 @@ export class AudioEngine {
     source.onended = () => gain.disconnect();
   }
 
+  fetchSong(id) {
+    const control = new AbortController();
+    const job = { id, control, report: () => {} };
+    const share = [0, 0];
+    job.bytes = Promise.all(['backing', 'melody'].map((name, i) => download(`${BASE}/${id}/${name}.mp3`, {
+      signal: control.signal,
+      onProgress: (p) => {
+        share[i] = p;
+        job.report((share[0] + share[1]) / 2);
+      },
+    })));
+    job.bytes.catch(() => {});
+    return job;
+  }
+
+  // Starts downloading a piece the player is lingering on, dropping any earlier guess.
+  prefetch(id) {
+    if (this.ahead?.id === id) return;
+    this.ahead?.control.abort();
+    this.ahead = this.songs.has(id) || navigator.connection?.saveData ? null : this.fetchSong(id);
+  }
+
   async loadSong(id, onProgress = () => {}) {
     if (this.songs.has(id)) {
       const kept = this.songs.get(id);
@@ -98,15 +120,17 @@ export class AudioEngine {
       this.songs.set(id, kept);
       return kept;
     }
-    const share = [0, 0];
-    const report = (i) => (p) => {
-      share[i] = p;
-      onProgress((share[0] + share[1]) / 2);
-    };
-    const entry = Promise.all([
-      loadClip(this.ctx, `${BASE}/${id}/backing.mp3`, report(0)),
-      loadClip(this.ctx, `${BASE}/${id}/melody.mp3`, report(1)),
-    ]).then(([backing, melody]) => ({ backing, melody }));
+    const early = this.ahead?.id === id ? this.ahead : null;
+    this.ahead = null;
+    const job = early || this.fetchSong(id);
+    job.report = onProgress;
+    const bytes = early ? job.bytes.catch(() => {
+      const again = this.fetchSong(id);
+      again.report = onProgress;
+      return again.bytes;
+    }) : job.bytes;
+    const entry = bytes.then((files) => Promise.all(files.map((file) => decodeClip(this.ctx, file))))
+      .then(([backing, melody]) => ({ backing, melody }));
     this.songs.set(id, entry);
     entry.catch(() => this.songs.delete(id));
     // Decoded audio is large; keep only the current piece and the one before it.

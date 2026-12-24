@@ -114,8 +114,10 @@ export async function record(page, seconds, node = 'limiter') {
     engine[name].connect(tap);
     await new Promise((r) => { setTimeout(r, length * 1000); });
     engine[name].disconnect(tap);
-    const start = blocks[0][0];
-    // Blocks arrive in order; Chrome's frame counter can repeat a value, so count instead of trusting it.
+    const starts = blocks.map(([t], k) => t - (k * 128) / ctx.sampleRate).sort((x, y) => x - y);
+    const start = starts[Math.floor(starts.length / 2)];
+    // Blocks arrive in order; Chrome's frame counter can repeat a value,
+    // so count them and take the median of what their stamps imply.
     const mono = new Float32Array(blocks.length * 128);
     let peak = 0;
     blocks.forEach(([, channels], k) => {

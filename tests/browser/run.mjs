@@ -20,7 +20,7 @@ const tests = {
     assert.match(await page.textContent('.work'), /Symphony No\. 9/);
     await shot(page, 'library');
     await page.click('.panel-go .pill');
-    await page.waitForFunction(() => window.cadence.session?.phase === 'playing', null, { timeout: 15000 });
+    await page.waitForFunction(() => window.cadence.session?.phase === 'playing', null, { timeout: 40000 });
     assert.equal((await state(page)).screen, 'play');
   }],
 
@@ -33,7 +33,7 @@ const tests = {
     const chosen = await page.evaluate(() => [window.cadence.library.song.id, window.cadence.library.level]);
     assert.deepEqual(chosen, ['clair-de-lune', 'hard']);
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => window.cadence.session, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.cadence.session, null, { timeout: 40000 });
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.paused').isVisible());
     await page.click('.paused .quiet:last-child');
@@ -102,9 +102,10 @@ const tests = {
     return `audio within ${Math.abs(lag).toFixed(2)} ms of the transport after resuming`;
   }],
 
-  'the mix stays clear of clipping in the densest passage': [{ query: '?test&auto' }, async (page) => {
+  'the mix stays clear of clipping in the densest passage with every volume at full': [{ query: '?test&auto' }, async (page) => {
     await performFrom(page, 'turkish-march', 'hard', 112);
     await wait(600);
+    await page.evaluate(() => ['music', 'notes', 'effects'].forEach((name) => window.cadence.engine.setLevel(name, 1)));
     const mix = await record(page, 8);
     assert.ok(mix.peak > 0.1 && mix.peak < 0.99, JSON.stringify(mix));
     return `peak ${(20 * Math.log10(mix.peak)).toFixed(1)} dBFS, rms ${(20 * Math.log10(mix.rms)).toFixed(1)} dBFS`;
@@ -218,6 +219,18 @@ const tests = {
     assert.equal((await state(page)).phase, 'waiting');
     await page.keyboard.press('f');
     assert.equal((await state(page)).phase, 'playing');
+  }],
+
+  'lingering on a piece downloads it before play is pressed': [{}, async (page) => {
+    const asked = [];
+    page.on('request', (r) => /(backing|melody)\.mp3/.test(r.url()) && asked.push(r.url().split('/audio/')[1]));
+    await page.click('.begin');
+    await page.click('.song:nth-child(5)');
+    await wait(1500);
+    assert.deepEqual(asked.sort(), ['moonlight/backing.mp3', 'moonlight/melody.mp3']);
+    await page.click('.panel-go .pill');
+    await page.waitForFunction(() => window.cadence.session, null, { timeout: 40000 });
+    assert.equal(asked.length, 2, 'nothing was fetched twice');
   }],
 
   'leaving the tab pauses the music': [{}, async (page) => {

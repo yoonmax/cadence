@@ -20,13 +20,18 @@ export function bodyStart(buffer) {
   return at / buffer.sampleRate + PULSE_TO_BODY;
 }
 
-export async function loadClip(ctx, url, onProgress) {
-  const response = await fetch(url);
+export async function download(url, { signal, onProgress } = {}) {
+  const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`${response.status} for ${url}`);
-  const bytes = await readAll(response, onProgress);
+  return readAll(response, onProgress);
+}
+
+export async function decodeClip(ctx, bytes) {
   const buffer = await ctx.decodeAudioData(bytes);
   return { buffer, start: bodyStart(buffer) };
 }
+
+export const loadClip = async (ctx, url) => decodeClip(ctx, await download(url));
 
 async function readAll(response, onProgress) {
   const size = Number(response.headers.get('content-length'));

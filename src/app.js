@@ -184,6 +184,8 @@ export class App {
     this.stage.setPalette(song.palette);
     this.stage.portrait.setContour(song.contour);
     clearTimeout(this.previewTimer);
+    clearTimeout(this.prefetchTimer);
+    this.prefetchTimer = setTimeout(() => this.screen === 'library' && !this.session && this.engine.prefetch(song.id), 700);
     if (tick) this.engine.effect('tick', { level: 0.4 });
     if (quiet) return;
     this.stage.portrait.swell.velocity += 3;
@@ -199,6 +201,7 @@ export class App {
   async play(info, level) {
     const token = ++this.token;
     clearTimeout(this.previewTimer);
+    clearTimeout(this.prefetchTimer);
     await this.wake();
     this.engine.effect('choose', { level: 0.5 });
     this.library.setLoading(0);

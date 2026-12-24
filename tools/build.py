@@ -34,11 +34,12 @@ def with_pip(audio):
     return np.concatenate([head, audio.astype(np.float32)])
 
 
-def encode(audio, path, rate="160k"):
+def encode(audio, path, quality="2"):
+    """Variable bitrate: long piano decays need far fewer bits than their attacks."""
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wav = tmp.name
     sf.write(wav, audio, SR, subtype="PCM_24")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libmp3lame", "-b:a", rate, "-map_metadata", "-1", path], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libmp3lame", "-q:a", quality, "-map_metadata", "-1", path], check=True)
     os.remove(wav)
 
 
@@ -134,13 +135,13 @@ def build(meta, args):
     folder = os.path.join(OUT, meta["id"])
     os.makedirs(folder, exist_ok=True)
     encode(with_pip(backing * gain), f"{folder}/backing.mp3")
-    encode(with_pip(sprite), f"{folder}/melody.mp3", "160k")
+    encode(with_pip(sprite), f"{folder}/melody.mp3")
     a, b = (tempo(x) for x in piece["preview"])
     cut = full[int(max(0, a - 0.05) * SR): int((b + 1.2) * SR)] * gain
     fade_in, fade_out = int(0.04 * SR), int(1.8 * SR)
     cut[:fade_in] *= np.linspace(0, 1, fade_in)[:, None]
     cut[-fade_out:] *= (np.linspace(1, 0, fade_out) ** 1.5)[:, None]
-    encode(with_pip(cut), f"{folder}/preview.mp3", "128k")
+    encode(with_pip(cut), f"{folder}/preview.mp3")
     if args.qa:
         os.makedirs(args.qa, exist_ok=True)
         sf.write(f"{args.qa}/{meta['id']}.wav", full * gain, SR, subtype="PCM_16")
@@ -191,7 +192,7 @@ countPulse=count_pulse(piece),
 def interface(args):
     """Room impulse and interface sounds, cut from the same piano's keys, pedals and strings."""
     piano = Piano(args.piano)
-    encode(with_pip(room() * 0.5), f"{OUT}/room.mp3", "192k")
+    encode(with_pip(room() * 0.5), f"{OUT}/room.mp3")
 
     def recording(name, seconds, start=0.0):
         data, sr = sf.read(f"{args.piano}/{name}.flac", dtype="float32", always_2d=True)
@@ -242,7 +243,7 @@ def interface(args):
         x = np.concatenate([x * 0.7, np.zeros((int(0.05 * SR), 2))])
         chunks.append(x)
         cursor += len(x)
-    encode(with_pip(np.concatenate(chunks)), f"{OUT}/interface.mp3", "160k")
+    encode(with_pip(np.concatenate(chunks)), f"{OUT}/interface.mp3")
     with open(f"{OUT}/interface.json", "w") as f:
         json.dump(spans, f, separators=(",", ":"))
     return spans
