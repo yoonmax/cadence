@@ -283,8 +283,9 @@ const began = Date.now();
 async function worker() {
   while (list.length) {
     const [name, [options, body]] = list.shift();
-    const page = await open(instance, server.url, options);
+    let page;
     try {
+      page = await open(instance, server.url, options);
       const note = await body(page);
       assert.deepEqual(page.problems, [], 'the console stayed clean');
       console.log(`ok    ${name}${note ? `  (${note})` : ''}`);
@@ -292,7 +293,7 @@ async function worker() {
       failed += 1;
       console.log(`FAIL  ${name}\n      ${String(error.message).slice(0, 700)}`);
     }
-    await page.context().close();
+    await page?.context().close();
   }
 }
 await Promise.all(Array.from({ length: 4 }, worker));
