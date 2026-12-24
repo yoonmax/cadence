@@ -15,20 +15,27 @@ export class AudioEngine {
     this.songs = new Map();
     this.voices = new Set();
     this.preview = null;
+    // Small and needed by every screen, so fetched before the first tap allows any sound.
+    this.early = this.fetchShared();
+    this.early.catch(() => {});
   }
 
   get ready() {
     return this.ctx?.state === 'running';
   }
 
-  // Must first be called from a tap, click or key press.
+  // Must first be called from a tap, click or key press. `shared` settles later.
   async wake() {
     if (!this.ctx) this.build();
+    if (!this.shared) {
+      this.shared = this.loadShared();
+      // Forget a failed load so the next tap tries again.
+      this.shared.catch(() => { this.shared = null; });
+    }
     if (this.ctx.state !== 'running') {
       await this.ctx.resume();
       this.clock.reset();
     }
-    return this.shared;
   }
 
   build() {
@@ -56,15 +63,15 @@ export class AudioEngine {
     this.notes = bus(this.settings.notes, 1);
     this.effects = bus(this.settings.effects, 0.35);
     this.dryPreview = bus(this.settings.music, 0);
-    this.shared = this.loadShared();
+  }
+
+  fetchShared() {
+    return Promise.all([download(`${BASE}/room.mp3`), download(`${BASE}/interface.mp3`), loadJson(`${BASE}/interface.json`)]);
   }
 
   async loadShared() {
-    const [room, clip, spans] = await Promise.all([
-      loadClip(this.ctx, `${BASE}/room.mp3`),
-      loadClip(this.ctx, `${BASE}/interface.mp3`),
-      loadJson(`${BASE}/interface.json`),
-    ]);
+    const [roomBytes, clipBytes, spans] = await this.early.catch(() => this.fetchShared());
+    const [room, clip] = await Promise.all([decodeClip(this.ctx, roomBytes), decodeClip(this.ctx, clipBytes)]);
     const from = Math.round(room.start * room.buffer.sampleRate);
     const impulse = this.ctx.createBuffer(2, room.buffer.length - from, room.buffer.sampleRate);
     for (let ch = 0; ch < 2; ch += 1) {

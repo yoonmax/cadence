@@ -29,6 +29,7 @@ export class Calibrate {
 
   async open() {
     await this.engine.wake();
+    await this.engine.shared;
     this.taps = [];
     this.origin = this.engine.ctx.currentTime + 0.4;
     this.scheduled = 0;

@@ -169,6 +169,7 @@ export class App {
     this.go('library');
     this.library.show();
     await waking;
+    await Promise.race([this.engine.shared, new Promise((done) => { setTimeout(done, 300); })]).catch(() => {});
     this.engine.effect('begin', { level: 0.55 });
     this.engine.effect('swell', { level: 0.22 });
   }

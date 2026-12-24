@@ -296,7 +296,7 @@ async function worker() {
     await page?.context().close();
   }
 }
-await Promise.all(Array.from({ length: 4 }, worker));
+await Promise.all(Array.from({ length: process.env.CADENCE_URL ? 2 : 4 }, worker));
 await instance.close();
 server.stop();
 console.log(`${Object.keys(tests).length} scenarios, ${failed} failed, ${((Date.now() - began) / 1000).toFixed(0)} s`);
