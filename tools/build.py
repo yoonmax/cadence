@@ -1,0 +1,276 @@
+"""Build every playable song: performance, stems, sample banks, charts and previews.
+
+    python tools/build.py --scores DIR --piano DIR [--qa DIR] [song ids...]
+"""
+import argparse
+import json
+import math
+import os
+import re
+import subprocess
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import fftconvolve, resample_poly
+
+import chart
+import perform
+from pieces import PIECES
+from piano import SR, Piano, level_db, room
+
+PIP_AT, BODY_AT = 0.1, 0.4
+WET = 0.42
+TARGET_LUFS = -17.5
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public", "audio")
+
+
+def with_pip(audio):
+    """Prefix a marker pulse so players can cancel each codec's own start delay exactly."""
+    head = np.zeros((int(BODY_AT * SR), 2), np.float32)
+    k, w = int(PIP_AT * SR), 48
+    head[k - w:k + w] = (0.85 * np.hanning(2 * w))[:, None]
+    return np.concatenate([head, audio.astype(np.float32)])
+
+
+def encode(audio, path, rate="160k"):
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        wav = tmp.name
+    sf.write(wav, audio, SR, subtype="PCM_24")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libmp3lame", "-b:a", rate, "-map_metadata", "-1", path], check=True)
+    os.remove(wav)
+
+
+def loudness(audio):
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        wav = tmp.name
+    sf.write(wav, audio, SR, subtype="FLOAT")
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", wav, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+    os.remove(wav)
+    tail = log[log.rindex("Summary"):]
+    pick = lambda label: float(re.search(label + r":\s+(-?[\d.]+)", tail)[1])
+    return pick("I"), pick("Peak"), pick("LRA")
+
+
+def wet_mix(dry, impulse):
+    return dry + WET * fftconvolve(dry, impulse, axes=0)[: len(dry)].astype(np.float32)
+
+
+RING_CAP = 5.0
+
+
+def bank(piano, line, resolve):
+    """Keep one recording per sampled zone and touch; players bend it by at most a semitone."""
+    need = {}
+    for n in line:
+        zone = piano.zone_for(n.midi)
+        layer = piano.layer_for(n.midi, [28, 44, 58, 74, 92, 112][min(5, (piano.layer_for(n.midi, n.vel) - 1) // 3)])
+        n.key = (zone, layer)
+        stretch = 2 ** ((n.midi - zone) / 12)
+        need[n.key] = max(need.get(n.key, 0), min(n.ring - n.t, RING_CAP) * stretch)
+    order, chunks, spans, peaks, cursor = {}, [], [], [], 0
+    for key in sorted(need):
+        zone, layer = key
+        seconds = math.ceil((need[key] + 0.4) * 20) / 20
+        tone = piano.tone(zone, layer, seconds + 0.05).copy()
+        fade = min(len(tone), int(0.12 * SR))
+        tone[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        peak = float(np.abs(tone).max())
+        order[key] = len(spans)
+        spans.append([round(cursor / SR, 5), round(len(tone) / SR, 5), zone])
+        peaks.append(peak)
+        chunks.append(tone * (0.6 / peak))
+        cursor += len(tone) + int(0.05 * SR)
+        chunks.append(np.zeros((int(0.05 * SR), 2), np.float32))
+    ending = np.zeros((int(5.5 * SR), 2), np.float32)
+    for i, m in enumerate(resolve):
+        piano.play(ending, 0.02 + i * 0.075, m, 46 - i, 4.0)
+    ending[-SR:] *= np.linspace(1, 0, SR)[:, None]
+    end_peak = float(np.abs(ending).max())
+    chunks.append(ending * (0.6 / end_peak))
+    spans.append([round(cursor / SR, 5), round(len(ending) / SR, 5), 0])
+    peaks.append(end_peak)
+    return order, np.concatenate(chunks), spans, peaks
+
+
+def count_pulse(piece):
+    """Length of one count-in pulse: a whole bar of 3/8, otherwise a beat, never hurried."""
+    beat = 60 / piece["bpm"] * (1.5 if piece["pulse"] == 0.5 else piece["pulse"])
+    return round(beat * (2 if beat < 0.75 else 1), 4)
+
+
+def build(meta, args):
+    piece = meta["make"](args.scores)
+    piano = Piano(args.piano)
+    notes, line = piece["notes"], piece["melody"]
+    tempo = perform.Tempo(piece["bpm"], piece["total"], piece["shape"], piece["breath"], piece["phrase_len"], piece["offset"])
+    perform.shape_velocity(notes, piece["dynamics"], piece["bar"], piece["offset"], piece["pulse"], contour=piece.get("contour", 0.35))
+    perform.apply_pedal(notes, tempo, piece["pedal"])
+    line.sort(key=lambda n: (round(n.beat, 3), n.midi))
+    mine = {id(n) for n in line}
+    others = sorted((n for n in notes if id(n) not in mine), key=lambda n: n.t)
+
+    last = max(n.t for n in notes)
+    length = last + 6.5
+    size = int((length + 0.5) * SR)
+    rng = np.random.default_rng(3)
+    backing = np.zeros((size, 2), np.float32)
+    for n in others:
+        when = max(0.0, n.t + float(rng.uniform(-0.004, 0.005)))
+        piano.play(backing, when, n.midi, n.vel, min(n.ring - n.t, 9))
+    backing[-SR * 2:] *= np.linspace(1, 0, SR * 2)[:, None]
+
+    order, sprite, spans, peaks = bank(piano, line, piece["resolve"])
+    lead = np.zeros_like(backing)
+    for n in line:
+        piano.play(lead, n.t, n.midi, n.vel, min(n.ring - n.t, RING_CAP))
+
+    impulse = room()
+    full = wet_mix(backing + lead, impulse)
+    lufs, peak, _ = loudness(full)
+    gain = min(10 ** ((TARGET_LUFS - lufs) / 20), 10 ** ((-1.2 - peak) / 20))
+
+    folder = os.path.join(OUT, meta["id"])
+    os.makedirs(folder, exist_ok=True)
+    encode(with_pip(backing * gain), f"{folder}/backing.mp3")
+    encode(with_pip(sprite), f"{folder}/melody.mp3", "160k")
+    a, b = (tempo(x) for x in piece["preview"])
+    cut = full[int(max(0, a - 0.05) * SR): int((b + 1.2) * SR)] * gain
+    fade_in, fade_out = int(0.04 * SR), int(1.8 * SR)
+    cut[:fade_in] *= np.linspace(0, 1, fade_in)[:, None]
+    cut[-fade_out:] *= (np.linspace(1, 0, fade_out) ** 1.5)[:, None]
+    encode(with_pip(cut), f"{folder}/preview.mp3", "128k")
+    if args.qa:
+        os.makedirs(args.qa, exist_ok=True)
+        sf.write(f"{args.qa}/{meta['id']}.wav", full * gain, SR, subtype="PCM_16")
+
+    rows = []
+    for n in line:
+        k = order[n.key]
+        level = 10 ** (level_db(n.vel) / 20) * peaks[k] / 0.6 * gain
+        rows.append([round(n.t, 4), round(min(n.ring - n.t, RING_CAP), 3), n.midi, round(n.vel), k, round(level, 4)])
+    charts = {}
+    for level, rules in piece["levels"].items():
+        made = chart.author(line, piece, level)
+        chart.check(made, len(line))
+        charts[level] = dict(stars=rules["stars"], notes=[[round(r[0], 4), r[1], r[2], round(r[3], 3), r[4], r[5], r[6]] for r in made])
+    beats, b = [], piece["offset"] % piece["pulse"]
+    while b <= piece["total"] + 1e-6:
+        beats.append([round(tempo(b), 3), 1 if abs(((b - piece["offset"]) / piece["bar"] + 0.001) % 1) < 0.01 else 0])
+        b += piece["pulse"]
+    pulses, seen = [], -1.0
+    for n in others:
+        if n.t - seen > 0.09:
+            pulses.append([round(n.t, 3), n.midi, round(n.vel)])
+            seen = n.t
+    phrases, b = [], float(piece["offset"])
+    while b < piece["total"]:
+        phrases.append(round(tempo(b), 3))
+        b += piece["phrase_len"]
+    info = {k: v for k, v in meta.items() if k != "make"}
+    data = dict(
+        version=1, **info, bpm=piece["bpm"] / piece["pulse"] if piece["pulse"] == 1.5 else piece["bpm"],
+countPulse=count_pulse(piece),
+        duration=round(last + 2.4, 3), length=round(length, 3), spans=spans, endingLevel=round(peaks[-1] / 0.6 * gain, 4),
+        melody=rows, charts=charts, beats=beats, pulses=pulses, phrases=phrases)
+    with open(f"{folder}/song.json", "w") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    stats = {k: f"{len(v['notes'])}n/{len(v['notes']) / (last - rows[0][0]):.1f}ps holds{sum(r[2] for r in v['notes'])} chords{max([r[5] for r in v['notes']])} glides{max(r[6] for r in v['notes'])}" for k, v in charts.items()}
+    sizes = {f: os.path.getsize(f"{folder}/{f}") // 1024 for f in ("backing.mp3", "melody.mp3", "preview.mp3", "song.json")}
+    summary = {k: info[k] for k in ("id", "title", "work", "composer", "short", "year", "key", "meter", "extent", "palette", "motif", "source")}
+    summary["duration"] = data["duration"]
+    summary["stars"] = {k: v["stars"] for k, v in charts.items()}
+    # A thinned contour of the tune, used to draw each piece's portrait in the library.
+    step = max(1, len(rows) // 90)
+    lo, hi = min(r[2] for r in rows), max(r[2] for r in rows)
+    summary["contour"] = [[round(r[0] / data["duration"], 4), round((r[2] - lo) / (hi - lo), 3)] for r in rows[::step]]
+    return summary, f"{meta['id']}: {length:.0f}s lufs {lufs:.1f} peak {peak:.1f} gain {20 * math.log10(gain):.1f}dB sprite {len(sprite) / SR:.0f}s {sizes}\n   {stats}"
+
+
+def interface(args):
+    """Room impulse and interface sounds, cut from the same piano's keys, pedals and strings."""
+    piano = Piano(args.piano)
+    encode(with_pip(room() * 0.5), f"{OUT}/room.mp3", "192k")
+
+    def recording(name, seconds, start=0.0):
+        data, sr = sf.read(f"{args.piano}/{name}.flac", dtype="float32", always_2d=True)
+        data = data[int(start * sr):]
+        level = np.abs(data).max(axis=1)
+        data = data[max(0, int(np.argmax(level > level.max() * 0.12)) - 40):][: int(seconds * sr * 1.1)]
+        out = resample_poly(data, 147, 160, axis=0)[: int(seconds * SR)]
+        fade = int(0.4 * len(out))
+        out[-fade:] *= (np.linspace(1, 0, fade) ** 2)[:, None]
+        out[:32] *= np.linspace(0, 1, 32)[:, None]
+        return out / np.abs(out).max()
+
+    def tone(midis, seconds, vel=30, gap=0.0):
+        out = np.zeros((int(seconds * SR), 2), np.float32)
+        for i, m in enumerate(midis):
+            piano.play(out, 0.002 + i * gap, m, vel, seconds * 0.5)
+        out[-int(0.3 * len(out)):] *= np.linspace(1, 0, int(0.3 * len(out)))[:, None]
+        return out / np.abs(out).max()
+
+    def blend(*parts):
+        size = max(len(x) for x, _ in parts)
+        out = np.zeros((size, 2))
+        for x, g in parts:
+            out[: len(x)] += x * g
+        return out / np.abs(out).max()
+
+    def swell(seconds):
+        parts = [recording(n, seconds * 1.4) for n in ("harmLA3", "harmLC4", "harmLFs4")]
+        air = sum(p[: int(seconds * SR)] for p in parts)[::-1]
+        t = np.linspace(0, 1, len(air))
+        air = air * (np.sin(np.pi * t ** 0.7) ** 2)[:, None]
+        return air / np.abs(air).max()
+
+    sounds = {
+        "contact0": recording("rel41", 0.2), "contact1": recording("rel48", 0.2),
+        "contact2": recording("rel55", 0.18), "contact3": recording("rel62", 0.16),
+        "tick": blend((recording("rel55", 0.14), 1.0), (recording("rel62", 0.1), 0.6)),
+        "count": blend((recording("rel34", 0.24), 1.0), (recording("rel27", 0.3), 0.8), (recording("rel55", 0.14), 0.6)),
+        "choose": blend((tone([69, 76], 1.6, 26, 0.055), 1.0), (recording("rel48", 0.16), 0.2)),
+        "back": blend((tone([76, 69], 1.2, 22, 0.05), 1.0), (recording("rel41", 0.16), 0.2)),
+        "begin": tone([57, 64, 69, 76], 3.2, 32, 0.07),
+        "swell": swell(1.1),
+        "pedal": recording("pedalU1", 0.5),
+    }
+    chunks, spans, cursor = [], {}, 0
+    for name, x in sounds.items():
+        spans[name] = [round(cursor / SR, 5), round(len(x) / SR, 5)]
+        x = np.concatenate([x * 0.7, np.zeros((int(0.05 * SR), 2))])
+        chunks.append(x)
+        cursor += len(x)
+    encode(with_pip(np.concatenate(chunks)), f"{OUT}/interface.mp3", "160k")
+    with open(f"{OUT}/interface.json", "w") as f:
+        json.dump(spans, f, separators=(",", ":"))
+    return spans
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scores", required=True)
+    ap.add_argument("--piano", required=True)
+    ap.add_argument("--qa")
+    ap.add_argument("songs", nargs="*")
+    args = ap.parse_args()
+    if not args.songs or "interface" in args.songs:
+        print("interface", interface(args))
+    if args.songs == ["interface"]:
+        return
+    todo = [p for p in PIECES if not args.songs or p["id"] in args.songs]
+    with ProcessPoolExecutor(3) as pool:
+        jobs = {p["id"]: pool.submit(build, p, args) for p in todo}
+        done = {k: j.result() for k, j in jobs.items()}
+    for _, report in done.values():
+        print(report)
+    index = f"{OUT}/library.json"
+    old = {s["id"]: s for s in json.load(open(index))["songs"]} if os.path.exists(index) else {}
+    old.update({k: v[0] for k, v in done.items()})
+    with open(index, "w") as f:
+        json.dump(dict(songs=[old[p["id"]] for p in PIECES if p["id"] in old]), f, ensure_ascii=False, separators=(",", ":"))
+
+
+if __name__ == "__main__":
+    main()
