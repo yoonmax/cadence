@@ -1,16 +1,18 @@
 import { clockTime, grouped, h, percent } from './dom.js';
 import { LEVELS } from '../game/song.js';
 
+const SHELVES = { popular: 'popular songs', classics: 'piano classics' };
+
 export class Library {
   constructor({ songs, store, onSelect, onPlay, onBack }) {
     Object.assign(this, { songs, store, onSelect, onPlay });
     this.index = Math.max(0, songs.findIndex((s) => s.id === store.last.song));
     this.level = LEVELS.includes(store.last.level) ? store.last.level : 'normal';
     this.rows = songs.map((song, i) => h('button.song', {
-      type: 'button', 'aria-pressed': 'false', onclick: () => this.choose(i, true),
+      type: 'button', 'data-song': song.id, 'aria-pressed': 'false', onclick: () => this.choose(i, true),
     },
     h('span.song-title', song.title),
-    h('span.song-by', `${song.short}, ${song.year}`),
+    h('span.song-by', song.year ? `${song.short}, ${song.year}` : song.short),
     h('span.song-end', h('span.song-rank'), h('span.song-time', clockTime(song.duration)))));
     this.work = h('p.work');
     this.extent = h('p.extent');
@@ -21,7 +23,9 @@ export class Library {
     this.play = h('button.pill.primary', { type: 'button', onclick: () => onPlay(this.song, this.level) }, h('span.pill-label', 'play'));
     this.node = h('section.screen.library', { 'aria-label': 'Choose a piece' },
       h('button.wordmark', { type: 'button', onclick: onBack, 'aria-label': 'Back to menu' }, 'cadence.'),
-      this.list = h('nav.songs', { 'aria-label': 'Pieces' }, this.rows),
+      this.list = h('nav.songs', { 'aria-label': 'Pieces' }, Object.entries(SHELVES).map(([shelf, name]) => [
+        h('h2.shelf', name), ...this.rows.filter((_, i) => songs[i].shelf === shelf),
+      ]).flat()),
       h('div.panel',
         h('div.panel-text', this.work, this.extent),
         h('div.levels', { role: 'radiogroup', 'aria-label': 'Difficulty' }, this.levels),

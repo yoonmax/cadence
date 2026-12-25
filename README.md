@@ -25,6 +25,23 @@ If you run early or late, the results screen says by how much and can correct it
 
 ## The music
 
+**Popular songs**
+
+| Song | Composer | Played here | easy | normal | hard |
+| --- | --- | --- | --- | --- | --- |
+| I Got Rhythm | Gershwin | The refrain, twice | 2 | 4 | 7 |
+| Mack the Knife | Weill | Four verses | 1 | 4 | 6 |
+| Stardust | Carmichael | The complete refrain | 2 | 4 | 6 |
+| Ain’t She Sweet | Ager | The refrain, with its bridge twice | 1 | 3 | 6 |
+| Carol of the Bells | Leontovych | Excerpt of a longer arrangement | 2 | 5 | 9 |
+| Danny Boy | Traditional | Complete | 1 | 3 | 5 |
+| Bella Ciao | Traditional | Five verses | 2 | 4 | 7 |
+| La Cumparsita | Matos Rodríguez | Complete | 2 | 5 | 9 |
+| Daisy Bell | Dacre | Introduction and refrain, twice | 1 | 3 | 6 |
+| Greensleeves | Traditional | Complete | 1 | 3 | 5 |
+
+**Piano classics**
+
 | Piece | Composer | Played here | easy | normal | hard |
 | --- | --- | --- | --- | --- | --- |
 | Für Elise | Beethoven | Complete, without repeats | 2 | 4 | 7 |
@@ -37,7 +54,7 @@ If you run early or late, the results screen says by how much and can correct it
 | The Entertainer | Joplin | Without repeats or the trio | 2 | 5 | 8 |
 | Nocturne in E♭ | Chopin | Bars 1–4, 9–16 and 25–34 | 2 | 4 | 7 |
 
-The notes come from published editions, not from memory or transcription, and the sound is a sampled Yamaha C5 grand. Sources and licenses are in [CREDITS.md](CREDITS.md).
+The notes come from published editions and from piano arrangements their authors released for free use, and the sound is a sampled Yamaha C5 grand. The popular songs are in the public domain in the United States, but some are still protected in other countries. Sources and licenses are in [CREDITS.md](CREDITS.md).
 
 ![Choosing a piece: each melody is drawn as a ring](media/library.webp)
 

@@ -64,7 +64,7 @@ const jobs = {
     await menu.evaluate(() => {
       window.cadence.go('library');
       window.cadence.library.show();
-      window.cadence.library.choose(1, false, true);
+      window.cadence.library.choose(2, false, true);
     });
     await wait(3200);
     await menu.screenshot({ path: `${OUT}/library.png` });

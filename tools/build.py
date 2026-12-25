@@ -179,7 +179,7 @@ countPulse=count_pulse(piece),
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     stats = {k: f"{len(v['notes'])}n/{len(v['notes']) / (last - rows[0][0]):.1f}ps holds{sum(r[2] for r in v['notes'])} chords{max([r[5] for r in v['notes']])} glides{max(r[6] for r in v['notes'])}" for k, v in charts.items()}
     sizes = {f: os.path.getsize(f"{folder}/{f}") // 1024 for f in ("backing.mp3", "melody.mp3", "preview.mp3", "song.json")}
-    summary = {k: info[k] for k in ("id", "title", "work", "composer", "short", "year", "key", "meter", "extent", "palette", "motif", "source")}
+    summary = {k: info[k] for k in ("id", "title", "work", "composer", "short", "year", "key", "meter", "extent", "palette", "motif", "shelf", "source")}
     summary["duration"] = data["duration"]
     summary["stars"] = {k: v["stars"] for k, v in charts.items()}
     # A thinned contour of the tune, used to draw each piece's portrait in the library.

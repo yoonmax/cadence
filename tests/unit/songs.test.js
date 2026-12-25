@@ -20,6 +20,16 @@ const OPENINGS = {
   'mountain-king': 'F#3 F#4 B1 C#2 D2 E2 F#2 D2 F#2 F2 C#2 F2 E2 C2 E2 B1 C#2 D2',
   entertainer: 'D5 D6 E5 E6 C5 C6 A4 A5 B4 B5 G4 G5 D5 E5 C5 A4 B4 G4',
   nocturne: 'Bb4 G5 F5 G5 F5 Eb5 Bb4 G5 C5 C6 G5 Bb5 Ab5 G5 F5 G5 D5 Eb5',
+  'i-got-rhythm': 'G4 Bb4 Eb4 Ab4 F#4 D4 F4 E4 G4 G4 Bb4 A4 C5 G4 C5 G4 Bb4 Eb4',
+  'mack-the-knife': 'E4 G4 A4 A4 E4 G4 A4 A4 D4 F4 A4 A4 D4 F4 A4 G4 B4 D5',
+  'stardust': 'A3 C4 B4 Ab4 C5 C#5 F4 A4 D5 G4 C5 E4 A4 C4 F4 F3 A3 D4',
+  'aint-she-sweet': 'A4 A5 Ab4 Ab5 G4 G5 G5 F5 A5 G5 G5 A5 A5 Ab5 Bb5 C5 G5 B5',
+  'carol-of-the-bells': 'Bb4 A4 Bb4 G4 Bb4 A4 Bb4 G4 Bb4 A4 Bb4 G4 Bb4 A4 Bb4 G4 Bb4 A4',
+  'danny-boy': 'D4 C4 Eb4 F4 D4 G4 G4 C5 F4 Bb4 Eb4 G4 C4 F4 Eb4 Ab3 C4 D4',
+  'bella-ciao': 'A4 B3 E4 F#4 G4 E4 B3 E4 F#4 G4 E4 B3 E4 F#4 G4 F#4 E4 G4',
+  'la-cumparsita': 'D4 G4 Eb4 F4 C#4 Eb4 D4 F#4 C5 F#4 A4 D4 F#4 D4 Eb4 D4 C#4 D4',
+  'daisy-bell': 'D5 D6 C#5 C#6 D5 D6 B4 B5 A4 A5 G4 G5 A4 A5 F#5 D5 D6 B5',
+  'greensleeves': 'A4 C5 D5 E5 F5 E5 D5 B4 G4 A4 B4 C5 A4 A4 Ab4 A4 B4 Ab4',
   'canon-in-d': 'D3 A2 B2 F#2 G2 D2 G2 A2 F#5 E5 D5 C#5 B4 A4 B4 C#5',
 };
 
@@ -28,8 +38,8 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
 
   it('carries complete metadata and a licensed source', () => {
     for (const field of ['title', 'composer', 'key', 'meter', 'bpm', 'duration', 'extent']) expect(song[field]).toBeTruthy();
-    expect(song.source.license).toMatch(/Public Domain|CC BY/);
-    expect(song.source.url).toMatch(/^https:\/\/www\.mutopiaproject\.org/);
+    expect(song.source.license).toMatch(/Public Domain|CC BY|CC0/);
+    expect(song.source.url).toMatch(/^https:\/\/(www\.mutopiaproject\.org|musescore\.com\/user)\//);
   });
 
   it('opens with the notes of the published score', () => {

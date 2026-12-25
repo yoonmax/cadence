@@ -58,7 +58,9 @@ if (job === 'frames') {
 
 if (job === 'audio') {
   const takes = [['fur-elise', 'normal', 0.3], ['clair-de-lune', 'normal', 1.35], ['canon-in-d', 'hard', 30.2], ['turkish-march', 'hard', 20],
-    ['mountain-king', 'hard', 90], ['entertainer', 'hard', 8], ['nocturne', 'normal', 1]];
+    ['mountain-king', 'hard', 90], ['entertainer', 'hard', 8], ['nocturne', 'normal', 1],
+    ['i-got-rhythm', 'hard', 36], ['mack-the-knife', 'hard', 50], ['stardust', 'normal', 1], ['aint-she-sweet', 'hard', 20], ['carol-of-the-bells', 'hard', 78],
+    ['danny-boy', 'normal', 45], ['bella-ciao', 'hard', 40], ['la-cumparsita', 'hard', 96], ['daisy-bell', 'normal', 42], ['greensleeves', 'normal', 1]];
   const only = process.argv[3]?.split(',');
   await Promise.all(takes.filter(([song]) => !only || only.includes(song)).map(async ([song, level, from]) => {
     const page = await open(instance, server.url, { query: '?test&auto' });

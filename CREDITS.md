@@ -2,7 +2,28 @@
 
 The code is MIT licensed. The music, recordings and typeface below belong to the people named here and keep their own terms.
 
-## Scores
+## Popular songs
+
+The arrangements were released by the people named here through MuseScore, and reached this project through [PDMX](https://zenodo.org/records/15571083), a collection of public domain scores by Phillip Long, Zachary Novack, Taylor Berg-Kirkpatrick and Julian McAuley ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
+| Song | Composer | Arrangement | License of the arrangement |
+| --- | --- | --- | --- |
+| I Got Rhythm, 1930 | George Gershwin | [MuseScore 2152561](https://musescore.com/user/156062/scores/2152561), mateh | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Mack the Knife, 1928 | Kurt Weill | [MuseScore 5645249](https://musescore.com/user/32667551/scores/5645249), HorstPauly | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Stardust, 1927 | Hoagy Carmichael | [MuseScore 5969469](https://musescore.com/user/34133357/scores/5969469), Slowpoke | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Ain’t She Sweet, 1927 | Milton Ager | [MuseScore 5354712](https://musescore.com/user/30613796/scores/5354712), jens.dietrich | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Carol of the Bells, 1916 | Mykola Leontovych | [MuseScore 6246322](https://musescore.com/user/32235377/scores/6246322), scott86 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Danny Boy | Traditional | [MuseScore 5932938](https://musescore.com/user/7137131/scores/5932938), SummerOf1353 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Bella Ciao | Traditional | [MuseScore 5908243](https://musescore.com/user/33815594/scores/5908243), El Piano Master | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La Cumparsita, 1916 | Gerardo Matos Rodríguez | [MuseScore 5893007](https://musescore.com/user/30979754/scores/5893007), Pablo Moro | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Daisy Bell, 1892 | Harry Dacre | [MuseScore 867626](https://musescore.com/user/1437271/scores/867626), wrd999 | Public domain |
+| Greensleeves, 1580 | Traditional | [MuseScore 1951286](https://musescore.com/user/3685351/scores/1951286), Lonliness | Public domain |
+
+The songs themselves were published before 1931 or are traditional, so they are in the public domain in the United States. I Got Rhythm, Mack the Knife, Stardust and Ain’t She Sweet are still protected in some other countries, where the term runs from the authors’ deaths.
+
+Changes made: passages were chosen, repeated, doubled or transposed (see [`tools/songs.py`](tools/songs.py)), tempo, dynamics and pedaling were added, and the notes were arranged for four keys.
+
+## Piano classics
 
 All nine pieces are in the public domain. The note data comes from editions published by the [Mutopia Project](https://www.mutopiaproject.org); the MIDI files are in [`tools/scores`](tools/scores).
 

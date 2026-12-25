@@ -14,8 +14,8 @@ const tests = {
     await page.click('.begin');
     await wait(900);
     assert.equal((await state(page)).screen, 'library');
-    assert.equal(await page.locator('.song').count(), 9);
-    await page.click('.song:nth-child(3)');
+    assert.equal(await page.locator('.song').count(), 19);
+    await page.click('[data-song="ode-to-joy"]');
     await page.click('.level:nth-child(1)');
     assert.match(await page.textContent('.work'), /Symphony No\. 9/);
     await shot(page, 'library');
@@ -31,7 +31,7 @@ const tests = {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowRight');
     const chosen = await page.evaluate(() => [window.cadence.library.song.id, window.cadence.library.level]);
-    assert.deepEqual(chosen, ['clair-de-lune', 'hard']);
+    assert.deepEqual(chosen, ['mack-the-knife', 'hard']);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.cadence.session, null, { timeout: 40000 });
     await page.keyboard.press('Escape');
@@ -158,14 +158,15 @@ const tests = {
     return `audio within ${Math.abs(lag).toFixed(2)} ms of the transport after resuming`;
   }],
 
-  'the mix stays clear of clipping in the densest passage with every volume at full': [{ query: '?test&auto' }, async (page) => {
-    await performFrom(page, 'turkish-march', 'hard', 112);
-    await wait(600);
-    await page.evaluate(() => ['music', 'notes', 'effects'].forEach((name) => window.cadence.engine.setLevel(name, 1)));
-    const mix = await record(page, 8);
-    assert.ok(mix.peak > 0.1 && mix.peak < 0.99, JSON.stringify(mix));
-    return `peak ${(20 * Math.log10(mix.peak)).toFixed(1)} dBFS, rms ${(20 * Math.log10(mix.rms)).toFixed(1)} dBFS`;
-  }],
+  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62]].map(([song, from]) => [
+    `${song} stays clear of clipping in its loudest passage with every volume at full`, [{ query: '?test&auto' }, async (page) => {
+      await performFrom(page, song, 'hard', from);
+      await wait(600);
+      await page.evaluate(() => ['music', 'notes', 'effects'].forEach((name) => window.cadence.engine.setLevel(name, 1)));
+      const mix = await record(page, 8);
+      assert.ok(mix.peak > 0.1 && mix.peak < 0.99, JSON.stringify(mix));
+      return `peak ${(20 * Math.log10(mix.peak)).toFixed(1)} dBFS, rms ${(20 * Math.log10(mix.rms)).toFixed(1)} dBFS`;
+    }]])),
 
   'a finished piece shows results and keeps the best score': [{}, async (page) => {
     await performFrom(page, 'ode-to-joy', 'easy', 66);
@@ -267,7 +268,7 @@ const tests = {
   'the first performance explains itself and waits': [{ introduced: false }, async (page) => {
     await page.evaluate(() => {
       window.cadence.go('library');
-      return window.cadence.play(window.cadence.songs[0], 'easy');
+      return window.cadence.play(window.cadence.songs.find((s) => s.id === 'fur-elise'), 'easy');
     });
     await wait(1300);
     await shot(page, 'intro');
@@ -281,7 +282,7 @@ const tests = {
     const asked = [];
     page.on('request', (r) => /(backing|melody)\.mp3/.test(r.url()) && asked.push(r.url().split('/audio/')[1]));
     await page.click('.begin');
-    await page.click('.song:nth-child(5)');
+    await page.click('[data-song="moonlight"]');
     await wait(1500);
     assert.deepEqual(asked.sort(), ['moonlight/backing.mp3', 'moonlight/melody.mp3']);
     await page.click('.panel-go .pill');

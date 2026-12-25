@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 from score import load, skyline, splice
+from songs import SONGS
 
 PP, P, MP, MF, F, FF = 40, 50, 61, 71, 83, 94
 
@@ -356,7 +357,7 @@ def nocturne(root):
     )
 
 
-PIECES = [
+CLASSICS = [
     dict(id="fur-elise", make=fur_elise, title="Für Elise", work="Bagatelle in A minor, WoO 59", composer="Ludwig van Beethoven",
          short="Beethoven", year=1810, key="A minor", meter="3/8", extent="complete, without repeats",
          palette=["#B8D4F5", "#C8B8EF"], motif="orbit",
@@ -406,3 +407,5 @@ PIECES = [
                      ref="Mutopia-2014/12/18-1590", editor="Renato Biolcati Rinaldi", edition="G. Schirmer, 1881",
                      license="CC BY-SA 3.0", licenseUrl="https://creativecommons.org/licenses/by-sa/3.0/")),
 ]
+
+PIECES = [dict(p, shelf="popular") for p in SONGS] + [dict(p, shelf="classics") for p in CLASSICS]

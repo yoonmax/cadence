@@ -24,7 +24,7 @@ export class Store {
     if (!Array.isArray(this.settings.keys) || this.settings.keys.length !== 4) this.settings.keys = [...DEFAULTS.keys];
     this.best = saved.best || {};
     this.introduced = Boolean(saved.introduced);
-    this.last = saved.last || { song: 'fur-elise', level: 'normal' };
+    this.last = saved.last || { song: 'i-got-rhythm', level: 'normal' };
   }
 
   save() {
