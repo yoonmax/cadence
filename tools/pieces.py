@@ -4,6 +4,7 @@ from dataclasses import replace
 from chart import FULL
 from score import load, skyline, splice
 import classics
+import encores
 from songs import SONGS
 
 PP, P, MP, MF, F, FF = 40, 50, 61, 71, 83, 94
@@ -401,4 +402,4 @@ CLASSICS = [
                      license="CC BY-SA 3.0", licenseUrl="https://creativecommons.org/licenses/by-sa/3.0/")),
 ]
 
-PIECES = [dict(p, shelf="popular") for p in SONGS + classics.TRADITIONAL] + [dict(p, shelf="classics") for p in CLASSICS + classics.PIECES]
+PIECES = [dict(p, shelf="popular") for p in SONGS + classics.TRADITIONAL] + [dict(p, shelf="classics") for p in CLASSICS + classics.PIECES + encores.PIECES]

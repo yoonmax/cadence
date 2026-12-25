@@ -9,7 +9,7 @@ export function creditsDialog(songs) {
       h('strong', `${title}, ${composer}`),
       h('span', link(source.site ?? 'Mutopia Project', source.url), `, ${source.by ?? (source.site ? 'arranged' : 'typeset')} by ${source.editor}. `,
         source.licenseUrl ? link(source.license, source.licenseUrl) : source.license, '.')))),
-    h('p.fine', 'The popular songs are in the public domain in the United States; some are still protected elsewhere. The scores were excerpted, some verses were repeated or transposed, and they were given tempo, dynamics and pedaling and arranged for four keys. Song data is shared under CC BY-SA 2.5 for both Moonlight movements, CC BY-SA 3.0 for the Nocturne in E♭, Winter and Summer, and CC BY-SA 4.0 for the Prelude in G minor.'),
+    h('p.fine', 'The popular songs are in the public domain in the United States; some are still protected elsewhere. The scores were excerpted, some verses were repeated or transposed, and they were given tempo, dynamics and pedaling and arranged for four keys. Song data is shared under CC BY-SA 2.5 for both Moonlight movements, CC BY-SA 3.0 for the Nocturne in E♭, Winter and Summer, and CC BY-SA 4.0 for both Rachmaninoff preludes.'),
     h('h3', 'piano'),
     h('p.fine', link('Salamander Grand Piano V3', 'https://archive.org/details/SalamanderGrandPianoV3'), ' by Alexander Holm, a Yamaha C5 recorded at sixteen touches. ',
       link('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'), '. Samples were tuned, trimmed and mixed; interface sounds come from its keys, pedals and strings.'),

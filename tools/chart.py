@@ -111,9 +111,9 @@ def let_breathe(onsets, chosen, piece):
     return kept
 
 
-def pick(heads, gap, seconds_per_beat):
+def pick(heads, gap, seconds_per_beat=None):
     """Best-weighted subset of onsets that never asks for presses closer than `gap`."""
-    at = [h.beat * seconds_per_beat for h in heads]
+    at = [h.beat * seconds_per_beat if seconds_per_beat else h.t for h in heads]
     best = [0.0] * (len(heads) + 1)
     take = [False] * len(heads)
     back = [0] * len(heads)
@@ -206,11 +206,33 @@ def assign_lanes(heads, piece):
         before = group[-1]
 
 
+def one_key(run):
+    """Tap a whole run where its first chord sits, since a chord needs room for its lower key."""
+    lane = next((h for h in run if h.kind == "chord"), run[0]).lane
+    for h in run:
+        h.lane = lane
+
+
 def stay_on_key(heads):
-    """A quickly repeated note is one finger tapping, even across the start of a phrase."""
+    """A quickly repeated note is one finger tapping, even across the start of a phrase or under a chord."""
+    run = heads[:1]
+
     for p, h in zip(heads, heads[1:]):
-        if h.pitch == p.pitch and h.t - p.t < 0.2 and p.kind == h.kind == "tap" and not p.dur and bool(p.notes) == bool(h.notes):
-            h.lane = p.lane
+        if h.pitch == p.pitch and h.t - p.t < 0.2 and not p.dur and bool(p.notes) == bool(h.notes):
+            run.append(h)
+        else:
+            one_key(run)
+            run = [h]
+    one_key(run)
+
+
+def drum_triples(heads, quick):
+    """Where three quick notes standing alone are the piece's signature, all three fall on one key."""
+    at = [-9.0] + [h.t for h in heads] + [heads[-1].t + 9]
+    for i in range(len(heads) - 2):
+        before, a, b, c, after = at[i: i + 5]
+        if b - a < quick and c - b < quick and a - before > quick * 1.25 and after - c > quick * 1.25:
+            one_key(heads[i: i + 3])
 
 
 def share_repeats(heads, quick):
@@ -261,13 +283,15 @@ def author(line, others, piece, level):
     """line, others: performed melody and accompaniment. Returns chart rows for one difficulty."""
     rules = piece["levels"][level]
     full = rules.get("full")
-    spb = 60 / piece["bpm"]
+    # A piece whose tempo changes a great deal is measured in real time, not in beats.
+    spb = None if piece.get("rubato") else 60 / piece["bpm"]
     onsets = onset_groups(line, piece)
     if full:
         onsets = add_other_hand(onsets, others, piece)
     chosen = pick(onsets, rules["gap"], spb)
     if chosen[0] != 0:
-        chosen = [0] + [c for c in chosen if (onsets[c].beat - onsets[0].beat) * spb >= rules["gap"] * 0.97]
+        since = lambda c: (onsets[c].beat - onsets[0].beat) * spb if spb else onsets[c].t - onsets[0].t
+        chosen = [0] + [c for c in chosen if since(c) >= rules["gap"] * 0.97]
     if full:
         chosen = let_breathe(onsets, chosen, piece)
     heads = []
@@ -292,12 +316,14 @@ def author(line, others, piece, level):
         floor = metric(h.beat, piece["bar"], piece["offset"], piece["pulse"])
         room = rules.get("chord_gap", 0.4)
         if full:
-            room = min(room, QUICK_CHORDS.get(floor, room))
+            room = min(room, piece.get("quick_chords", QUICK_CHORDS).get(floor, room))
         if rules.get("chord") and rich and gap >= room and floor >= rules["chord"]:
             h.kind = "chord"
 
     assign_lanes(heads, piece)
     stay_on_key(heads)
+    if piece.get("triples"):
+        drum_triples(heads, piece["triples"])
     if piece.get("alternate") and not full:
         share_repeats(heads, piece["alternate"])
     spare_fingers(heads)

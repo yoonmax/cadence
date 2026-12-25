@@ -68,11 +68,25 @@ If you run early or late, the results screen says by how much and can correct it
 | Moonlight, 3rd movement | Beethoven | Excerpt of both main themes | 3 | 7 | 10 |
 | Maple Leaf Rag | Joplin | Every strain, mostly without repeats | 2 | 5 | 8 |
 | Hungarian Rhapsody No. 2 | Liszt | Opening and part of the friska | 2 | 6 | 8 |
-| Prelude in G minor | Rachmaninoff | The march and part of the middle | 3 | 8 | 9 |
+| Prelude in G minor | Rachmaninoff | The march and part of the middle | 3 | 8 | 10 |
 | Revolutionary Étude | Chopin | Complete | 3 | 7 | 10 |
 | Fantaisie-Impromptu | Chopin | Opening, one middle phrase and coda | 2 | 7 | 9 |
 | La Campanella | Liszt | Excerpt: the theme, a variation and the finale | 2 | 5 | 10 |
 | Flight of the Bumblebee | Rimsky-Korsakov | Complete | 2 | 7 | 9 |
+| Beethoven’s Fifth | Beethoven | The exposition and the ending | 2 | 5 | 8 |
+| Ballade No. 1 | Chopin | The first theme and the coda | 2 | 5 | 9 |
+| William Tell Overture | Rossini | Excerpt of the galop | 3 | 7 | 10 |
+| Can-Can | Offenbach | Complete | 3 | 5 | 8 |
+| Danse Macabre | Saint-Saëns | The opening and the last climax | 2 | 5 | 8 |
+| Pathétique, 3rd movement | Beethoven | Excerpt: the rondo’s opening and ending | 2 | 5 | 9 |
+| Heroic Polonaise | Chopin | The theme, part of the middle and the ending | 2 | 5 | 8 |
+| Black Keys Étude | Chopin | Complete | 2 | 7 | 10 |
+| Prelude in C♯ minor | Rachmaninoff | Slightly shortened | 2 | 6 | 8 |
+| Toccata and Fugue in D minor | Bach | The complete toccata | 2 | 6 | 8 |
+| Eine kleine Nachtmusik | Mozart | Excerpt of the first movement | 2 | 6 | 7 |
+| Raindrop Prelude | Chopin | The theme, part of the storm and the ending | 2 | 4 | 7 |
+| Waltz in C♯ minor | Chopin | Excerpt of all three themes | 2 | 6 | 8 |
+| Arabesque No. 1 | Debussy | The first section and the ending | 2 | 5 | 8 |
 
 The notes come from published editions and from piano arrangements their authors released for free use, and the sound is a sampled Yamaha C5 grand. The popular songs are in the public domain in the United States, but some are still protected in other countries. Sources and licenses are in [CREDITS.md](CREDITS.md).
 
@@ -86,7 +100,7 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 
 **The audio clock is in charge.** Song position is always derived from `AudioContext.currentTime`, never counted in frames. Input events carry the browser's own timestamps, which are mapped onto the audio clock and corrected for output latency and personal calibration. Frame rate can change how the game looks but not how it is judged. The picture is drawn a moment ahead, to make up for the time a frame takes to reach the screen.
 
-**You play the melody.** Each piece ships as a rendered accompaniment and a separate bank of melody notes. Hitting a key plays its own note at once, and any melody notes between keys follow in musical time. Both go through the same live room reverb, so they sound like one piano.
+**You play the melody.** Each piece ships as a rendered accompaniment, and its melody is played live on a bank of recorded piano notes that every piece shares. Hitting a key plays its own note at once, and any melody notes between keys follow in musical time. Both go through the same live room reverb, so they sound like one piano.
 
 **Drawing is raw WebGL 2.** There is no rendering library. Keys are signed distance fields shaded as frosted resin, ribbons are strips that know their distance from their own spine, and the ring is one instanced curve. Springs are solved exactly, so motion is identical at any frame rate and can be interrupted at any moment. Effects come from fixed pools.
 

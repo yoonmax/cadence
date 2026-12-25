@@ -1,7 +1,6 @@
 import { AudioEngine } from './audio/engine.js';
 import { loadJson } from './audio/loader.js';
 import { Session } from './game/session.js';
-import { unpackSong } from './game/song.js';
 import { Input } from './input/input.js';
 import { Stage } from './render/stage.js';
 import { Store } from './store.js';
@@ -22,16 +21,16 @@ const MENU_PITCHES = [1, 9 / 8, 5 / 4, 3 / 2];
 export class App {
   static async start(canvas, root) {
     const [library] = await Promise.all([
-      loadJson(`${BASE}audio/library.json`),
+      loadJson(`${BASE}audio/library.json`, { cache: 'no-cache' }),
       document.fonts.load('600 58px "Outfit Variable"').catch(() => {}),
     ]);
-    return new App(canvas, root, library.songs);
+    return new App(canvas, root, library);
   }
 
-  constructor(canvas, root, songs) {
+  constructor(canvas, root, { songs, piano }) {
     this.songs = songs;
     this.store = new Store();
-    this.engine = new AudioEngine(this.store.settings);
+    this.engine = new AudioEngine(this.store.settings, Object.fromEntries([['piano', piano], ...songs.map((s) => [s.id, s.v])]));
     this.stage = new Stage(canvas, this.store.settings);
     this.input = new Input(canvas, this.store.settings);
     this.announcer = document.getElementById('announce');
@@ -208,17 +207,14 @@ export class App {
     this.engine.effect('choose', { level: 0.5 });
     this.library.setLoading(0);
     try {
-      this.data ||= new Map();
-      const [data, clips] = await Promise.all([
-        this.data.get(info.id) ?? loadJson(`${BASE}audio/${info.id}/song.json`).then(unpackSong),
+      const [clips] = await Promise.all([
         this.engine.loadSong(info.id, (p) => token === this.token && this.library.setLoading(p)),
         this.engine.shared,
       ]);
       if (token !== this.token) return;
-      this.data.set(info.id, data);
       this.library.setLoading(null);
       this.engine.stopPreview(0.6);
-      this.current = { info, level, data, clips };
+      this.current = { info, level, data: clips.data, clips };
       this.open();
     } catch (error) {
       console.error(error);
@@ -339,7 +335,10 @@ export class App {
     const had = Boolean(this.store.bestFor(info.id, level));
     const best = params.has('auto') ? false : this.store.record(info.id, level, summary);
     this.current.summary = summary;
-    this.engine.playTone(clips.melody, data.spans, { span: data.spans.length - 1, midi: 0, gain: data.endingLevel }, { level: 0.75 });
+    const close = this.engine.ctx.currentTime;
+    for (const [delay, midi, sample, gain] of data.ending) {
+      this.engine.playTone(clips.piano, { midi, sample, gain }, { at: close + delay, until: close + delay + 4, level: 0.75 });
+    }
     this.engine.stopBacking(1.6);
     this.stage.endSong();
     this.session = null;

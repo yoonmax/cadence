@@ -55,8 +55,8 @@ async function readAll(response, onProgress) {
   return out.buffer;
 }
 
-export async function loadJson(url) {
-  const response = await fetch(url);
+export async function loadJson(url, options) {
+  const response = await fetch(url, options);
   if (!response.ok) throw new Error(`${response.status} for ${url}`);
   return response.json();
 }

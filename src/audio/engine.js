@@ -1,5 +1,6 @@
 import { decodeClip, download, loadClip, loadJson } from './loader.js';
 import { AudioClock } from './timeline.js';
+import { unpackSong } from '../game/song.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}audio`;
 const ROOM = 0.84;
@@ -9,10 +10,12 @@ const NOW = 0.004;
 //                        notes  ──┼─> room + dry ─> limiter ─> speakers
 //                        effects ─┘
 export class AudioEngine {
-  constructor(settings) {
+  constructor(settings, versions = {}) {
     this.settings = settings;
     this.ctx = null;
     this.songs = new Map();
+    this.samples = new Map();
+    this.versions = versions;
     this.voices = new Set();
     this.preview = null;
     // Small and needed by every screen, so fetched before the first tap allows any sound.
@@ -98,19 +101,57 @@ export class AudioEngine {
     source.onended = () => gain.disconnect();
   }
 
+  // Tagged with the build it came from, so a cache can never serve an older one.
+  url(path, version = this.versions[path.split('/')[0]]) {
+    return `${BASE}/${path}${version ? `?v=${version}` : ''}`;
+  }
+
+  // A piece is its chart, its accompaniment and the piano recordings its tune is played on,
+  // which it shares with every other piece.
   fetchSong(id) {
     const control = new AbortController();
+    const { signal } = control;
     const job = { id, control, report: () => {} };
-    const share = [0, 0];
-    job.bytes = Promise.all(['backing', 'melody'].map((name, i) => download(`${BASE}/${id}/${name}.mp3`, {
-      signal: control.signal,
+    let backing = 0;
+    let piano = 0;
+    const report = () => job.report(backing * 0.6 + piano * 0.4);
+    const accompaniment = download(this.url(`${id}/backing.mp3`), {
+      signal,
       onProgress: (p) => {
-        share[i] = p;
-        job.report((share[0] + share[1]) / 2);
+        backing = p;
+        report();
       },
-    })));
-    job.bytes.catch(() => {});
+    });
+    const chart = loadJson(this.url(`${id}/song.json`), { signal });
+    const keys = chart.then(({ samples }) => {
+      let done = 0;
+      return Promise.all(samples.map(async (name) => {
+        const bytes = this.samples.has(name) ? null : await download(this.url(`piano/${name}.mp3`), { signal });
+        done += 1;
+        piano = done / samples.length;
+        report();
+        return bytes;
+      }));
+    });
+    job.files = Promise.all([chart, accompaniment, keys]);
+    job.files.catch(() => {});
     return job;
+  }
+
+  async decodeSong([data, backing, keys]) {
+    const [clip, ...piano] = await Promise.all([
+      decodeClip(this.ctx, backing),
+      ...data.samples.map((name, i) => {
+        if (!this.samples.has(name)) {
+          const bytes = keys[i] ? Promise.resolve(keys[i]) : download(this.url(`piano/${name}.mp3`));
+          const clip = bytes.then((b) => decodeClip(this.ctx, b));
+          this.samples.set(name, clip);
+          clip.catch(() => this.samples.delete(name));
+        }
+        return this.samples.get(name);
+      }),
+    ]);
+    return { data: unpackSong(data), backing: clip, piano: piano.map((p, i) => ({ ...p, root: parseInt(data.samples[i], 10) })) };
   }
 
   // Starts downloading a piece the player is lingering on, dropping any earlier guess.
@@ -131,18 +172,24 @@ export class AudioEngine {
     this.ahead = null;
     const job = early || this.fetchSong(id);
     job.report = onProgress;
-    const bytes = early ? job.bytes.catch(() => {
+    const files = early ? job.files.catch(() => {
       const again = this.fetchSong(id);
       again.report = onProgress;
-      return again.bytes;
-    }) : job.bytes;
-    const entry = bytes.then((files) => Promise.all(files.map((file) => decodeClip(this.ctx, file))))
-      .then(([backing, melody]) => ({ backing, melody }));
+      return again.files;
+    }) : job.files;
+    const entry = files.then((loaded) => this.decodeSong(loaded));
     this.songs.set(id, entry);
-    entry.catch(() => this.songs.delete(id));
-    // Decoded audio is large; keep only the current piece and the one before it.
-    while (this.songs.size > 2) this.songs.delete(this.songs.keys().next().value);
+    entry.then(() => this.tidy(), () => this.songs.delete(id));
     return entry;
+  }
+
+  // Decoded audio is large: keep the current piece, the one before it and their piano.
+  async tidy() {
+    while (this.songs.size > 2) this.songs.delete(this.songs.keys().next().value);
+    const kept = await Promise.all(this.songs.values()).catch(() => null);
+    if (!kept) return;
+    const needed = new Set(kept.flatMap((song) => song.data.samples));
+    for (const name of this.samples.keys()) if (!needed.has(name)) this.samples.delete(name);
   }
 
   // Starts the accompaniment so that song position `position` sounds at audio time `at`.
@@ -171,25 +218,25 @@ export class AudioEngine {
   }
 
   // Sounds one melody tone. `at` and `until` are audio times.
-  playTone(clip, spans, tone, { at = 0, until, level = 1, bright = 0 } = {}) {
+  playTone(piano, tone, { at = 0, until, level = 1, bright = 0 } = {}) {
     const { ctx } = this;
-    const [offset, length, root] = spans[tone.span];
+    const { buffer, start: from, root } = piano[tone.sample];
     const rate = 2 ** ((tone.midi - root) / 12);
     const start = Math.max(at, ctx.currentTime + NOW);
-    const source = new AudioBufferSourceNode(ctx, { buffer: clip.buffer, playbackRate: rate });
+    const source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate });
     const gain = new GainNode(ctx, { gain: tone.gain * level });
     source.connect(gain).connect(this.notes);
-    source.start(start, clip.start + offset, length);
+    source.start(start, from);
     const voice = { source, gain, start, level: tone.gain * level, midi: tone.midi };
     if (until !== undefined) this.release(voice, Math.max(until, start + 0.08));
     if (bright > 0) {
       // A trace of the note's own octave, so a perfect touch shimmers in tune.
-      const upper = new AudioBufferSourceNode(ctx, { buffer: clip.buffer, playbackRate: rate * 2 });
+      const upper = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate * 2 });
       const veil = new GainNode(ctx, { gain: 0 });
       veil.gain.setValueAtTime(tone.gain * bright, start);
       veil.gain.setTargetAtTime(0, start + 0.05, 0.22);
       upper.connect(veil).connect(this.notes);
-      upper.start(start, clip.start + offset, Math.min(length, 2));
+      upper.start(start, from, 2);
       upper.onended = () => veil.disconnect();
     }
     this.voices.add(voice);
@@ -226,7 +273,7 @@ export class AudioEngine {
     const token = { id };
     this.preview = token;
     this.previews ||= new Map();
-    if (!this.previews.has(id)) this.previews.set(id, loadClip(this.ctx, `${BASE}/${id}/preview.mp3`));
+    if (!this.previews.has(id)) this.previews.set(id, loadClip(this.ctx, this.url(`${id}/preview.mp3`)));
     let clip;
     try {
       clip = await this.previews.get(id);

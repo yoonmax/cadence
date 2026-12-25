@@ -17,7 +17,7 @@ export function h(spec, props = {}, ...children) {
   return node;
 }
 
-export const clockTime = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
+export const clockTime = (seconds) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
 export const percent = (x) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`;
 export const grouped = (n) => Math.round(n).toLocaleString('en-US');
 

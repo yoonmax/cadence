@@ -58,10 +58,24 @@ All of these pieces are in the public domain in the United States. The note data
 | Fantaisie-Impromptu, Op. 66 | Frédéric Chopin | [Mutopia 1693](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1693), Guy D. Lederfein | Public domain |
 | La Campanella, Grandes études de Paganini, S. 141 No. 3 | Franz Liszt | [MuseScore 6225893](https://musescore.com/user/33306646/scores/6225893), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Flight of the Bumblebee, from The Tale of Tsar Saltan | Nikolai Rimsky-Korsakov | [MuseScore 4413561](https://musescore.com/user/23708136/scores/4413561), AirComposer | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Beethoven’s Fifth, Symphony No. 5, Op. 67, first movement | Ludwig van Beethoven | [Mutopia 497](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=497), Magnus Lewis-Smith | Public domain |
+| Ballade No. 1, Ballade in G minor, Op. 23 | Frédéric Chopin | [MuseScore 3672196](https://musescore.com/user/3797871/scores/3672196), Y.Murakami@TYO | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| William Tell Overture, Finale | Gioachino Rossini | [MuseScore 2522981](https://musescore.com/user/6105546/scores/2522981), mike320 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Can-Can, Orpheus in the Underworld | Jacques Offenbach | [MuseScore 5262237](https://musescore.com/user/8518066/scores/5262237), gabriel_j_young | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Danse Macabre, Symphonic poem, Op. 40 | Camille Saint-Saëns | [MuseScore 5917154](https://musescore.com/user/31647742/scores/5917154), 16achatterjee1 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Pathétique, 3rd movement, Sonata No. 8, Op. 13, Rondo | Ludwig van Beethoven | [MuseScore 6428530](https://musescore.com/user/3797871/scores/6428530), Y.Murakami@TYO | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Heroic Polonaise, Polonaise in A♭ major, Op. 53 | Frédéric Chopin | [MuseScore 3904716](https://musescore.com/user/3797871/scores/3904716), Y.Murakami@TYO | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Black Keys Étude, Étude in G♭ major, Op. 10 No. 5 | Frédéric Chopin | [MuseScore 5815407](https://musescore.com/user/33306646/scores/5815407), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Prelude in C♯ minor, Op. 3 No. 2 | Sergei Rachmaninoff | [Mutopia 2033](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2033), Petro Kostandy | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Toccata and Fugue in D minor, BWV 565 | Johann Sebastian Bach | [Mutopia 1780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780), Anonymous | Public domain |
+| Eine kleine Nachtmusik, Serenade No. 13, K. 525, first movement | Wolfgang Amadeus Mozart | [Mutopia 2230](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2230), Mike Blackstock | Public domain |
+| Raindrop Prelude, Prelude in D♭ major, Op. 28 No. 15 | Frédéric Chopin | [MuseScore 886436](https://musescore.com/user/2526511/scores/886436), abequinn | Public domain |
+| Waltz in C♯ minor, Op. 64 No. 2 | Frédéric Chopin | [MuseScore 5345085](https://musescore.com/user/79871/scores/5345085), theclarkster | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Arabesque No. 1, Deux arabesques, L. 66 | Claude Debussy | [Mutopia 1777](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1777), Keith OHara | Public domain |
 
 Changes made: some pieces are excerpted and repeats are omitted (each song's `extent` says which bars are used). Tempo, dynamics and pedaling were added, melodies were separated from their accompaniment, and the notes were arranged for four keys.
 
-Winter and Summer were reduced from the string parts to two hands. The Lacrimosa is Sigismond Thalberg’s piano version.
+Winter, Summer and Eine kleine Nachtmusik were reduced from the string parts to two hands, and the William Tell Overture and Danse Macabre from the orchestral score. Beethoven’s Fifth is a published piano reduction. The Lacrimosa is Sigismond Thalberg’s piano version.
 
 **Share-alike:** song data and audio that derive from share-alike editions are offered under the same license as the edition.
 
@@ -69,7 +83,7 @@ Winter and Summer were reduced from the string parts to two hands. The Lacrimosa
 | --- | --- |
 | `moonlight`, `moonlight-third` | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
 | `nocturne`, `winter`, `summer-storm` | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
-| `rachmaninoff-g-minor` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `rachmaninoff-g-minor`, `rachmaninoff-c-sharp-minor` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 ## Piano
 

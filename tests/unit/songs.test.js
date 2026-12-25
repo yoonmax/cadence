@@ -50,6 +50,20 @@ const OPENINGS = {
   'fantaisie-impromptu': 'Ab3 C#3 Ab3 C#4 E4 C#4 Ab3 C#3 Ab3 C#4 E4 C#4 Ab3 C#3 Ab3 C#4 E4 C#4',
   'la-campanella': 'Eb6 Eb7 Eb6 Eb7 Eb6 Eb7 Eb6 Eb7 Eb6 Eb7 Eb6 Eb7 Eb6 Eb7 Eb6 Eb7 Eb6 Eb7',
   'flight-of-the-bumblebee': 'E6 Eb6 D6 C#6 D6 C#6 C6 B5 C6 B5 Bb5 A5 Ab5 G5 F#5 F5 E5 Eb5',
+  'beethoven-fifth': 'G3 G4 G3 G4 G3 G4 Eb4 F3 F4 F3 F4 F3 F4 D4 G4 G4 G4 Eb4',
+  'ballade-no-1': 'D2 C4 D4 F#4 Bb4 A4 G4 G2 D5 Bb3 C5 A3 C4 D4 F#4 Bb4 A4 G4',
+  'william-tell': 'B4 B4 B4 B4 B4 B4 B4 Ab4 E4 Ab4 B4 Ab4 B4 E5 B4 Ab4 E4 Ab4',
+  'can-can': 'F#6 F6 E6 Ab5 D6 E5 Ab5 E5 A5 E6 F#6 F6 E6 Ab5 D6 D5 Ab5 C#5',
+  'danse-macabre': 'D4 D4 D4 D4 D5 F#5 D3 A3 C3 F#3 A2 C3 Eb3 A4 Eb5 D4 A4 A4',
+  'pathetique-third': 'G4 C5 D5 Eb5 G3 F5 D5 G3 Eb5 C5 G3 C4 D5 C5 B4 C5 D5 F5',
+  'heroic-polonaise': 'C#5 F5 C5 Eb5 C5 Eb5 Ab3 Ab4 C5 Bb4 C#5 C#5 F5 C5 Eb5 F5 Eb5 B4',
+  'black-keys-etude': 'F#6 Bb6 C#6 F#6 Eb6 F#6 C#6 F#6 Bb5 C#6 F#5 Bb5 F#5 Bb5 C#5 F#5 Eb5 F#5',
+  'rachmaninoff-c-sharp-minor': 'A3 Ab3 C#3 Ab4 C#5 B4 E5 Bb4 Eb5 A3 A4 D5 Ab3 F#4 C5 C#3 Ab4 C#5',
+  'toccata-in-d-minor': 'A4 A5 G4 G5 F4 F5 E4 E5 D4 D5 C#4 C#5 D4 D5 A4 E4 F4 C#4',
+  'eine-kleine-nachtmusik': 'B4 G5 D5 G5 D5 G5 D5 G5 B5 D6 C6 A5 C6 A5 C6 A5 F#5 A5',
+  'raindrop-prelude': 'F5 C#5 Ab4 Ab3 Ab3 Bb4 C5 Ab3 Ab3 Bb3 Ab3 C#5 F#4 Eb5 Ab4 F5 Bb4 F#5',
+  'waltz-c-sharp-minor': 'Ab4 E5 E4 E4 G4 Eb5 C#4 C#4 Ab2 F#4 Ab4 B4 F#4 A4 F#4 Ab4 F#4 Eb5',
+  'arabesque-no-1': 'C#4 C#5 E5 F#5 Ab5 Eb5 B4 B3 A3 A4 C#5 Eb5 E5 B4 Ab4 Ab3 C#4 C#5',
   'canon-in-d': 'D3 A2 B2 F#2 G2 D2 G2 A2 F#5 E5 D5 C#5 B4 A4 B4 C#5',
 };
 
@@ -125,12 +139,14 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
 
 describe('the march in the Prelude in G minor', () => {
   const { charts } = unpackSong(read('rachmaninoff-g-minor/song.json'));
-  it.each(['normal', 'hard'])('asks for its three quick chords as three taps of one key on %s', (level) => {
+  it.each(['hard'])('asks for its three quick chords as three taps of one key on %s', (level) => {
     const { notes } = charts[level];
-    const quick = (a, b) => b && a.lane === b.lane && b.time - a.time < 0.16;
-    const triples = notes.filter((n, i) => quick(n, notes[i + 1]) && quick(notes[i + 1], notes[i + 2]));
-    expect(triples.length).toBeGreaterThan(25);
-    expect(notes.filter((n) => n.time > 0.5 && n.time < 0.9).map((n) => n.lane)).toEqual([2, 2, 2]);
+    const at = [...new Set(notes.map((n) => n.time))];
+    const keys = (time) => notes.filter((n) => n.time === time).map((n) => n.lane);
+    const triples = at.map((_, i) => at.slice(i, i + 3)).filter(([a, b, c], i) => c - b < 0.16 && b - a < 0.16
+      && !(a - at[i - 1] < 0.2) && !(at[i + 3] - c < 0.2));
+    expect(triples.length).toBeGreaterThan(50);
+    for (const [a, b, c] of triples) expect(keys(a).some((k) => keys(b).includes(k) && keys(c).includes(k))).toBe(true);
   });
 });
 

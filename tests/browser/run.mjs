@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { browser, open, performFrom, record, serve, startBot, state } from './helpers.mjs';
 
 const OUT = 'test-results';
@@ -14,7 +14,7 @@ const tests = {
     await page.click('.begin');
     await wait(900);
     assert.equal((await state(page)).screen, 'library');
-    assert.equal(await page.locator('.song').count(), 39);
+    assert.equal(await page.locator('.song').count(), 53);
     await page.click('[data-song="ode-to-joy"]');
     await page.click('.level:nth-child(1)');
     assert.match(await page.textContent('.work'), /Symphony No\. 9/);
@@ -158,7 +158,7 @@ const tests = {
     return `audio within ${Math.abs(lag).toFixed(2)} ms of the transport after resuming`;
   }],
 
-  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62], ['la-campanella', 90], ['rachmaninoff-g-minor', 25], ['summer-storm', 95]].map(([song, from]) => [
+  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62], ['la-campanella', 90], ['rachmaninoff-g-minor', 25], ['summer-storm', 95], ['pathetique-third', 99], ['rachmaninoff-c-sharp-minor', 81], ['raindrop-prelude', 58]].map(([song, from]) => [
     `${song} stays clear of clipping in its loudest passage with every volume at full`, [{ query: '?test&auto' }, async (page) => {
       await performFrom(page, song, 'hard', from);
       await wait(600);
@@ -280,14 +280,18 @@ const tests = {
 
   'lingering on a piece downloads it before play is pressed': [{}, async (page) => {
     const asked = [];
-    page.on('request', (r) => /(backing|melody)\.mp3/.test(r.url()) && asked.push(r.url().split('/audio/')[1]));
+    page.on('request', (r) => /moonlight\/|piano\//.test(r.url()) && asked.push(r.url().split('/audio/')[1]));
     await page.click('.begin');
     await page.click('[data-song="moonlight"]');
     await wait(1500);
-    assert.deepEqual(asked.sort(), ['moonlight/backing.mp3', 'moonlight/melody.mp3']);
+    const { samples } = JSON.parse(readFileSync('public/audio/moonlight/song.json'));
+    const files = asked.map((url) => url.split('?')[0]).filter((url) => !url.includes('preview')).sort();
+    assert.deepEqual(files, ['moonlight/backing.mp3', 'moonlight/song.json', ...samples.map((name) => `piano/${name}.mp3`)].sort());
+    assert.ok(asked.every((url) => /\?v=[0-9a-f]{8}$/.test(url)), 'every file names its version');
+    const before = asked.length;
     await page.click('.panel-go .pill');
     await page.waitForFunction(() => window.cadence.session, null, { timeout: 40000 });
-    assert.equal(asked.length, 2, 'nothing was fetched twice');
+    assert.equal(asked.length, before, 'nothing was fetched twice');
   }],
 
   'leaving the tab pauses the music': [{}, async (page) => {
@@ -332,7 +336,10 @@ async function alignment(page) {
 }
 
 const only = process.argv[2];
-const list = Object.entries(tests).filter(([name]) => !only || name.includes(only));
+// `1/2` plays the first half of the scenarios, `2/2` the second.
+const [, part, parts] = /^(\d+)\/(\d+)$/.exec(only) ?? [];
+const list = Object.entries(tests).filter(([name], i) => (part ? i % parts === part - 1 : !only || name.includes(only)));
+const { length } = list;
 const server = await serve();
 const instance = await browser();
 let failed = 0;
@@ -356,5 +363,5 @@ async function worker() {
 await Promise.all(Array.from({ length: /^https/.test(server.url) ? 2 : 4 }, worker));
 await instance.close();
 server.stop();
-console.log(`${Object.keys(tests).length} scenarios, ${failed} failed, ${((Date.now() - began) / 1000).toFixed(0)} s`);
+console.log(`${length} scenarios, ${failed} failed, ${((Date.now() - began) / 1000).toFixed(0)} s`);
 process.exit(failed ? 1 : 0);

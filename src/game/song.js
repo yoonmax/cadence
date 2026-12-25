@@ -3,7 +3,7 @@
 export const LEVELS = ['easy', 'normal', 'hard'];
 
 export function unpackSong(data) {
-  const melody = data.melody.map(([time, ring, midi, velocity, span, gain]) => ({ time, ring, midi, velocity, span, gain }));
+  const melody = data.melody.map(([time, ring, midi, velocity, sample, gain]) => ({ time, ring, midi, velocity, sample, gain }));
   const charts = {};
   for (const [level, chart] of Object.entries(data.charts)) {
     charts[level] = {

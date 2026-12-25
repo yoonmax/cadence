@@ -1,9 +1,10 @@
-"""Build every playable song: performance, stems, sample banks, charts and previews.
+"""Build every playable song: performance, accompaniment, charts and preview, and the piano they share.
 
     python tools/build.py --scores DIR --piano DIR [--qa DIR] [song ids...]
     python tools/build.py --scores DIR --charts [song ids...]     new charts, same audio
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -62,38 +63,58 @@ def wet_mix(dry, impulse):
 RING_CAP = 5.0
 
 
-def bank(piano, line, resolve):
-    """Keep one recording per sampled zone and touch; players bend it by at most a semitone."""
-    need = {}
-    for n in line:
-        zone = piano.zone_for(n.midi)
-        layer = piano.layer_for(n.midi, [28, 44, 58, 74, 92, 112][min(5, (piano.layer_for(n.midi, n.vel) - 1) // 3)])
-        n.key = (zone, layer)
-        stretch = 2 ** ((n.midi - zone) / 12)
-        need[n.key] = max(need.get(n.key, 0), min(n.ring - n.t, RING_CAP) * stretch)
-    order, chunks, spans, peaks, cursor = {}, [], [], [], 0
-    for key in sorted(need):
-        zone, layer = key
-        seconds = math.ceil((need[key] + 0.4) * 20) / 20
-        tone = piano.tone(zone, layer, seconds + 0.05).copy()
-        fade = min(len(tone), int(0.12 * SR))
-        tone[-fade:] *= np.linspace(1, 0, fade)[:, None]
-        peak = float(np.abs(tone).max())
-        order[key] = len(spans)
-        spans.append([round(cursor / SR, 5), round(len(tone) / SR, 5), zone])
-        peaks.append(peak)
-        chunks.append(tone * (0.6 / peak))
-        cursor += len(tone) + int(0.05 * SR)
-        chunks.append(np.zeros((int(0.05 * SR), 2), np.float32))
-    ending = np.zeros((int(5.5 * SR), 2), np.float32)
-    for i, m in enumerate(resolve):
-        piano.play(ending, 0.02 + i * 0.075, m, 46 - i, 4.0)
-    ending[-SR:] *= np.linspace(1, 0, SR)[:, None]
-    end_peak = float(np.abs(ending).max())
-    chunks.append(ending * (0.6 / end_peak))
-    spans.append([round(cursor / SR, 5), round(len(ending) / SR, 5), 0])
-    peaks.append(end_peak)
-    return order, np.concatenate(chunks), spans, peaks
+TOUCHES = [28, 44, 58, 74, 92, 112]    # one velocity for each touch the player's notes are recorded at
+
+
+def voice_for(piano, midi, vel):
+    zone = piano.zone_for(midi)
+    return zone, piano.layer_for(midi, TOUCHES[min(5, (piano.layer_for(midi, vel) - 1) // 3)])
+
+
+def sample(piano, zone, layer):
+    """One key at one touch, long enough for any note, and the level it was recorded at."""
+    seconds = RING_CAP * 2 ** (1 / 12) + 0.4
+    tone = piano.tone(zone, layer, seconds).copy()
+    fade = int(0.12 * SR)
+    tone[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    peak = float(np.abs(tone).max())
+    return tone * (0.6 / peak), peak
+
+
+def played(piano, tones, gain):
+    """Which recordings a list of (midi, velocity) needs, and which of them each tone uses at what level."""
+    keys = [voice_for(piano, *tone) for tone in tones]
+    names = sorted(set(keys))
+    peaks = {k: sample(piano, *k)[1] for k in names}
+    return [f"{zone}-{layer}" for zone, layer in names], [
+        (names.index(k), round(10 ** (level_db(vel) / 20) * peaks[k] / 0.6 * gain, 4)) for k, (_, vel) in zip(keys, tones)]
+
+
+def write_bank(args):
+    """The piano every piece shares: only the recordings some piece asks for."""
+    piano = Piano(args.piano)
+    folder = f"{OUT}/piano"
+    os.makedirs(folder, exist_ok=True)
+    wanted = set()
+    for p in PIECES:
+        with open(f"{OUT}/{p['id']}/song.json") as f:
+            wanted.update(json.load(f)["samples"])
+    for name in os.listdir(folder):
+        if name[:-4] not in wanted:
+            os.remove(f"{folder}/{name}")
+    for name in sorted(wanted):
+        if not os.path.exists(f"{folder}/{name}.mp3"):
+            encode(with_pip(sample(piano, *map(int, name.split("-")))[0]), f"{folder}/{name}.mp3")
+    return len(wanted)
+
+
+def fingerprint(*paths):
+    """Changes whenever the files do, so a returning player never hears or plays an old copy."""
+    digest = hashlib.sha256()
+    for path in paths:
+        with open(path, "rb") as f:
+            digest.update(f.read())
+    return digest.hexdigest()[:8]
 
 
 def count_pulse(piece):
@@ -154,7 +175,6 @@ def build(meta, args):
         piano.play(backing, when, n.midi, n.vel, min(n.ring - n.t, 9))
     backing[-SR * 2:] *= np.linspace(1, 0, SR * 2)[:, None]
 
-    order, sprite, spans, peaks = bank(piano, line, piece["resolve"])
     lead = np.zeros_like(backing)
     for n in line:
         piano.play(lead, n.t, n.midi, n.vel, min(n.ring - n.t, RING_CAP))
@@ -167,7 +187,6 @@ def build(meta, args):
     folder = os.path.join(OUT, meta["id"])
     os.makedirs(folder, exist_ok=True)
     encode(with_pip(backing * gain), f"{folder}/backing.mp3")
-    encode(with_pip(sprite), f"{folder}/melody.mp3")
     a, b = (tempo(x) for x in piece["preview"])
     cut = full[int(max(0, a - 0.05) * SR): int((b + 1.2) * SR)] * gain
     fade_in, fade_out = int(0.04 * SR), int(1.8 * SR)
@@ -178,11 +197,10 @@ def build(meta, args):
         os.makedirs(args.qa, exist_ok=True)
         sf.write(f"{args.qa}/{meta['id']}.wav", full * gain, SR, subtype="PCM_16")
 
-    rows = []
-    for n in line:
-        k = order[n.key]
-        level = 10 ** (level_db(n.vel) / 20) * peaks[k] / 0.6 * gain
-        rows.append([round(n.t, 4), round(min(n.ring - n.t, RING_CAP), 3), n.midi, round(n.vel), k, round(level, 4)])
+    resolve = [(m, 46 - i) for i, m in enumerate(piece["resolve"])]
+    samples, tones = played(piano, [(n.midi, n.vel) for n in line] + resolve, gain)
+    rows = [[round(n.t, 4), round(min(n.ring - n.t, RING_CAP), 3), n.midi, round(n.vel), k, level] for n, (k, level) in zip(line, tones)]
+    ending = [[round(i * 0.075, 3), m, k, level] for i, ((m, _), (k, level)) in enumerate(zip(resolve, tones[len(line):]))]
     charts = write_charts(piece, line, others)
     beats, b = [], piece["offset"] % piece["pulse"]
     while b <= piece["total"] + 1e-6:
@@ -199,14 +217,14 @@ def build(meta, args):
         b += piece["phrase_len"]
     info = {k: v for k, v in meta.items() if k != "make"}
     data = dict(
-        version=1, **info, bpm=piece["bpm"] / piece["pulse"] if piece["pulse"] == 1.5 else piece["bpm"],
+        version=2, **info, bpm=piece["bpm"] / piece["pulse"] if piece["pulse"] == 1.5 else piece["bpm"],
 countPulse=count_pulse(piece),
-        duration=round(last + 2.4, 3), length=round(length, 3), spans=spans, endingLevel=round(peaks[-1] / 0.6 * gain, 4),
+        duration=round(last + 2.4, 3), length=round(length, 3), samples=samples, ending=ending,
         melody=rows, charts=charts, beats=beats, pulses=pulses, phrases=phrases)
     with open(f"{folder}/song.json", "w") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     stats = describe(charts)
-    sizes = {f: os.path.getsize(f"{folder}/{f}") // 1024 for f in ("backing.mp3", "melody.mp3", "preview.mp3", "song.json")}
+    sizes = {f: os.path.getsize(f"{folder}/{f}") // 1024 for f in ("backing.mp3", "preview.mp3", "song.json")}
     summary = {k: info[k] for k in ("id", "title", "work", "composer", "short", "year", "key", "meter", "extent", "palette", "motif", "shelf", "source")}
     summary["duration"] = data["duration"]
     summary["stars"] = {k: v["stars"] for k, v in charts.items()}
@@ -214,7 +232,7 @@ countPulse=count_pulse(piece),
     step = max(1, len(rows) // 90)
     lo, hi = min(r[2] for r in rows), max(r[2] for r in rows)
     summary["contour"] = [[round(r[0] / data["duration"], 4), round((r[2] - lo) / (hi - lo), 3)] for r in rows[::step]]
-    return summary, f"{meta['id']}: {length:.0f}s lufs {lufs:.1f} peak {peak:.1f} gain {20 * math.log10(gain):.1f}dB sprite {len(sprite) / SR:.0f}s {sizes}\n   {stats}"
+    return summary, f"{meta['id']}: {length:.0f}s lufs {lufs:.1f} peak {peak:.1f} gain {20 * math.log10(gain):.1f}dB recordings {len(samples)} {sizes}\n   {stats}"
 
 
 def interface(args):
@@ -278,8 +296,13 @@ def interface(args):
 
 
 def save_index(path, songs):
+    for p in PIECES:
+        if p["id"] in songs:
+            songs[p["id"]]["v"] = fingerprint(*(f"{OUT}/{p['id']}/{name}" for name in ("song.json", "backing.mp3", "preview.mp3")))
+    piano = f"{OUT}/piano"
+    shared = fingerprint(*(f"{piano}/{name}" for name in sorted(os.listdir(piano))))
     with open(path, "w") as f:
-        json.dump(dict(songs=[songs[p["id"]] for p in PIECES if p["id"] in songs]), f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(dict(piano=shared, songs=[songs[p["id"]] for p in PIECES if p["id"] in songs]), f, ensure_ascii=False, separators=(",", ":"))
 
 
 def main():
@@ -311,6 +334,7 @@ def main():
     for _, report in done.values():
         print(report)
     old.update({k: v[0] for k, v in done.items()})
+    print("piano", write_bank(args), "recordings")
     save_index(index, old)
 
 

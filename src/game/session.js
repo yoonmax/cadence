@@ -113,7 +113,7 @@ export class Session {
       const struck = tone.time - note.time < 0.03;
       const at = struck && !this.auto ? ctx.currentTime : this.transport.audioTimeOf(tone.time);
       const until = this.transport.audioTimeOf(tone.time + tone.ring);
-      mine.push(this.engine.playTone(this.clips.melody, this.song.spans, tone, {
+      mine.push(this.engine.playTone(this.clips.piano, tone, {
         at, until, level, bright: struck && grade === 'perfect' ? 0.09 : 0,
       }));
     }
