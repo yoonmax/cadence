@@ -21,7 +21,7 @@ export class Library {
     this.play = h('button.pill.primary', { type: 'button', onclick: () => onPlay(this.song, this.level) }, h('span.pill-label', 'play'));
     this.node = h('section.screen.library', { 'aria-label': 'Choose a piece' },
       h('button.wordmark', { type: 'button', onclick: onBack, 'aria-label': 'Back to menu' }, 'cadence.'),
-      h('nav.songs', { 'aria-label': 'Pieces' }, this.rows),
+      this.list = h('nav.songs', { 'aria-label': 'Pieces' }, this.rows),
       h('div.panel',
         h('div.panel-text', this.work, this.extent),
         h('div.levels', { role: 'radiogroup', 'aria-label': 'Difficulty' }, this.levels),
@@ -35,7 +35,9 @@ export class Library {
 
   show() {
     this.choose(this.index, false, true);
-    this.rows[this.index].focus({ preventScroll: true, focusVisible: false });
+    const row = this.rows[this.index];
+    row.focus({ preventScroll: true, focusVisible: false });
+    this.list.scrollTop = row.offsetTop - (this.list.clientHeight - row.offsetHeight) / 2;
   }
 
   choose(i, byHand = false, quiet = false) {

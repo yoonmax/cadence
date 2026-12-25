@@ -1,7 +1,7 @@
 import { grouped, h, percent } from './dom.js';
 
 export class Results {
-  constructor({ onAgain, onLibrary, onMenu, onImage, onCalibrate }) {
+  constructor({ onAgain, onLibrary, onMenu, onImage, onCorrect }) {
     this.song = h('h2.r-song');
     this.level = h('p.r-level');
     this.score = h('p.r-score');
@@ -24,7 +24,14 @@ export class Results {
           h('button.quiet', { type: 'button', onclick: onLibrary }, 'choose another'),
           h('button.quiet', { type: 'button', onclick: onImage }, 'save image'))),
       this.rank);
-    this.calibrate = h('button.inline', { type: 'button', onclick: onCalibrate }, 'adjust timing');
+    this.correct = h('button.inline', {
+      type: 'button',
+      onclick: () => {
+        onCorrect(this.drift);
+        this.tip.textContent = 'corrected. your next performance will line up.';
+        this.again.focus({ focusVisible: false });
+      },
+    }, 'correct it');
   }
 
   show(song, level, summary, isBest, had) {
@@ -38,8 +45,9 @@ export class Results {
     this.flag.textContent = summary.fullCombo ? 'every note, unbroken' : isBest && had ? 'your best yet' : '';
     const ms = Math.round(summary.meanOffset * 1000);
     this.tip.replaceChildren();
-    if (Math.abs(ms) >= 18 && summary.counts.miss < summary.total / 2) {
-      this.tip.append(`you play about ${Math.abs(ms)} ms ${ms > 0 ? 'late' : 'early'}. `, this.calibrate);
+    this.drift = ms;
+    if (Math.abs(ms) >= 12 && summary.counts.miss < summary.total / 2) {
+      this.tip.append(`you play about ${Math.abs(ms)} ms ${ms > 0 ? 'late' : 'early'}. `, this.correct);
     }
     this.countUp(summary.score);
   }

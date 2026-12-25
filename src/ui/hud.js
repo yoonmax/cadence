@@ -35,7 +35,7 @@ export class Hud {
   place(stage) {
     this.words.forEach((word, lane) => {
       const { x, y } = stage.target(lane);
-      word.style.left = `${x + 27}px`;
+      word.style.left = `${x + stage.ringSize + 10}px`;
       word.style.top = `${y}px`;
     });
     const { x, y } = { x: stage.width / 2, y: (stage.paths.top + stage.contact) / 2 };
@@ -43,9 +43,15 @@ export class Hud {
     this.count.style.top = `${y}px`;
   }
 
-  say(lane, text) {
+  // One verdict at a time: a new one hurries the others out, except a chord's other half.
+  say(lane, text, delta = 0) {
     const word = this.words[lane];
-    word.textContent = text;
+    for (const other of this.words) {
+      if (other === word) continue;
+      for (const a of other.getAnimations()) if (a.currentTime > 60) a.updatePlaybackRate(3.5);
+    }
+    word.replaceChildren(text);
+    if (text === 'great' || text === 'good') word.append(h('small', delta < 0 ? 'early' : 'late'));
     word.dataset.grade = text;
     word.getAnimations().forEach((a) => a.cancel());
     word.animate([
@@ -53,7 +59,7 @@ export class Hud {
       { opacity: 1, transform: 'translate(0, -50%)', offset: 0.14 },
       { opacity: 0.9, transform: 'translate(1px, -50%)', offset: 0.55 },
       { opacity: 0, transform: 'translate(4px, -50%)' },
-    ], { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    ], { duration: text === 'perfect' ? 420 : 620, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
 
   beat(left) {

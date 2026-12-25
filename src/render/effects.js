@@ -84,7 +84,6 @@ export class Effects {
       const t = d.age / d.life;
       const y = d.y + (d.toY - d.y) * t * t * (3 - 2 * t);
       points.add(0, d.x, y, 34 * (1 - t * 0.4), d.color, d.alpha * (1 - t) * 0.9);
-      points.add(5, d.x, y, 11 * (1 - t * 0.5), d.color, d.alpha * (1 - t));
     }
     for (const s of this.sparks.items) {
       if (s.age >= s.life) continue;

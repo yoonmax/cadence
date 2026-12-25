@@ -5,7 +5,7 @@ import { Score } from './score.js';
 const COUNT = 3;
 const REWIND = 1.6;
 const LEVEL = { perfect: 1, great: 0.95, good: 0.82 };
-const LENIENCY = { easy: 1.2, normal: 1, hard: 1 };
+const LENIENCY = { easy: 1.35, normal: 1.15, hard: 1 };
 
 // One performance of one chart: joins transport, judge, score and sound.
 export class Session {
@@ -78,18 +78,19 @@ export class Session {
     return index >= 0 && Boolean(this.notes[index].glide) && time - this.notes[index].time > -this.judge.windows.great;
   }
 
-  // Runs once per frame. Returns the song position to draw.
-  update(pageMs) {
+  // Runs once per frame. Returns the song position to draw: `lead` seconds ahead, because
+  // the picture reaches the eye that long after it is drawn. Judging never uses it.
+  update(pageMs, lead = 0) {
     const time = this.transport.heardAt(pageMs);
-    if (this.phase !== 'playing') return time;
-    if (this.auto) this.perform(time);
+    if (this.phase !== 'playing') return time + lead;
+    if (this.auto) this.perform(time + lead);
     this.handle(this.judge.advance(time - this.settings.offset / 1000), -1);
     while (this.pulses.length && time >= this.pulses[0].song) this.listeners.count(this.pulses.shift().left);
     if (time >= this.end) {
       this.phase = 'done';
       this.listeners.finished(this.score.summary());
     }
-    return time;
+    return time + lead;
   }
 
   handle(events, lane) {

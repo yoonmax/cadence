@@ -14,7 +14,7 @@ const tests = {
     await page.click('.begin');
     await wait(900);
     assert.equal((await state(page)).screen, 'library');
-    assert.equal(await page.locator('.song').count(), 6);
+    assert.equal(await page.locator('.song').count(), 9);
     await page.click('.song:nth-child(3)');
     await page.click('.level:nth-child(1)');
     assert.match(await page.textContent('.work'), /Symphony No\. 9/);
@@ -70,6 +70,62 @@ const tests = {
     const { counts } = await state(page);
     assert.ok(counts.perfect >= 5 && counts.great - late.great <= 1 && counts.miss === late.miss, JSON.stringify(counts));
     return `${late.great} great uncorrected, then ${counts.perfect} perfect with a 70 ms offset`;
+  }],
+
+  'lines between notes stay tied to both of their notes': [{}, async (page) => {
+    await performFrom(page, 'turkish-march', 'hard', 91);
+    await startBot(page, 0.02);
+    const found = await page.evaluate(async () => {
+      const { stage } = window.cadence;
+      const { strips } = stage.renderer;
+      const seen = { frames: 0, lines: 0, worst: 0, jump: 0 };
+      const drawLinks = stage.drawLinks.bind(stage);
+      const last = new Map();
+      stage.drawLinks = (time, batch, ...rest) => {
+        const lines = [];
+        const { begin, point } = strips;
+        strips.begin = () => { lines.push([]); begin.call(strips); };
+        strips.point = (x, y, ...more) => { lines.at(-1).push([x, y]); point.call(strips, x, y, ...more); };
+        drawLinks(time, batch, ...rest);
+        strips.begin = begin;
+        strips.point = point;
+        seen.frames += 1;
+        lines.forEach((line, i) => {
+          const link = stage.links[stage.firstLink + i];
+          const at = (lane, when) => stage.paths.at(lane, Math.min(1 - (when - time) / stage.approach, 1), { x: 0, y: 0 });
+          for (const [p, q] of [[line[0], at(link.from, link.start)], [line.at(-1), at(link.to, link.end)]]) {
+            seen.worst = Math.max(seen.worst, Math.hypot(p[0] - q.x, p[1] - q.y));
+          }
+          const before = last.get(link);
+          if (before && time - before.time < 0.025) line.forEach((p, k) => { seen.jump = Math.max(seen.jump, Math.hypot(p[0] - before.line[k][0], p[1] - before.line[k][1])); });
+          last.set(link, { line, time });
+          seen.lines += 1;
+        });
+      };
+      await new Promise((r) => { setTimeout(r, 6000); });
+      return seen;
+    });
+    assert.ok(found.frames > 100 && found.lines > 400, JSON.stringify(found));
+    assert.ok(found.worst < 0.01, `a line ended ${found.worst.toFixed(1)} px from its note`);
+    assert.ok(found.jump < 14, `a line moved ${found.jump.toFixed(1)} px in one frame`);
+    return `${found.lines} lines over ${found.frames} frames, largest step ${found.jump.toFixed(1)} px`;
+  }],
+
+  'a player who runs late can correct their timing from the results': [{}, async (page) => {
+    await performFrom(page, 'fur-elise', 'normal', 20);
+    await startBot(page, 0.04);
+    await wait(5000);
+    await page.evaluate(() => {
+      const app = window.cadence;
+      app.finish({ ...app.session.score.summary(), counts: { ...app.session.score.counts, miss: 0 } });
+    });
+    await wait(500);
+    assert.match(await page.textContent('.r-tip'), /ms late/);
+    await page.click('.r-tip button');
+    const offset = await page.evaluate(() => window.cadence.store.settings.offset);
+    assert.ok(offset > 28 && offset < 52, `offset became ${offset}`);
+    assert.match(await page.textContent('.r-tip'), /corrected/);
+    return `40 ms late became an offset of ${offset} ms`;
   }],
 
   'holds and chords sound, complete and light up': [{}, async (page) => {
@@ -248,7 +304,7 @@ const tests = {
     await performFrom(page, 'fur-elise', 'normal', 73);
     await wait(2500);
     await shot(page, 'reduced');
-    assert.equal(await page.evaluate(() => window.cadence.stage.paths.sway), 0);
+    assert.ok(await page.evaluate(() => window.cadence.session.score.combo > 0 && window.cadence.stage.keys.every((k) => k.punch.value === 0)));
   }],
 };
 
@@ -296,7 +352,7 @@ async function worker() {
     await page?.context().close();
   }
 }
-await Promise.all(Array.from({ length: process.env.CADENCE_URL ? 2 : 4 }, worker));
+await Promise.all(Array.from({ length: /^https/.test(server.url) ? 2 : 4 }, worker));
 await instance.close();
 server.stop();
 console.log(`${Object.keys(tests).length} scenarios, ${failed} failed, ${((Date.now() - began) / 1000).toFixed(0)} s`);

@@ -23,7 +23,7 @@ export class App {
   static async start(canvas, root) {
     const [library] = await Promise.all([
       loadJson(`${BASE}audio/library.json`),
-      document.fonts.load('500 58px "Outfit Variable"').catch(() => {}),
+      document.fonts.load('600 58px "Outfit Variable"').catch(() => {}),
     ]);
     return new App(canvas, root, library.songs);
   }
@@ -44,6 +44,7 @@ export class App {
     this.stage.setPalette(songs[this.library.index].palette);
     this.go('menu');
     this.last = performance.now();
+    this.interval = 1000 / 60;
     requestAnimationFrame((t) => this.frame(t));
     if (params.has('song')) this.jump();
     if (params.has('test')) window.cadence = this;
@@ -67,7 +68,7 @@ export class App {
       onLibrary: () => this.toLibrary(),
       onMenu: () => this.toMenu(),
       onImage: () => exportImage(this.stage, this.current),
-      onCalibrate: () => this.calibrate.open(),
+      onCorrect: (ms) => this.correct(ms),
     });
     this.beginButton = h('button.pill.primary.begin', { type: 'button', onclick: () => this.begin() }, h('span.pill-label', 'begin'));
     this.menu = h('section.screen.menu', { 'aria-label': 'cadence' },
@@ -296,7 +297,7 @@ export class App {
 
   judged(event) {
     this.stage.judged(event);
-    if (event.type === 'hit') this.hud.say(event.note.lane, event.grade);
+    if (event.type === 'hit') this.hud.say(event.note.lane, event.grade, event.delta);
     else if (event.type === 'miss') this.hud.say(event.note.lane, 'miss');
   }
 
@@ -349,6 +350,15 @@ export class App {
     this.say(`Finished. Score ${summary.score}, accuracy ${Math.round(summary.accuracy * 100)} percent, rank ${summary.rank}.`);
   }
 
+  // Shift judging by how early or late the last performance ran.
+  correct(ms) {
+    const { settings } = this.store;
+    settings.offset = Math.min(200, Math.max(-200, settings.offset + ms));
+    this.store.save();
+    this.engine.effect('tick', { level: 0.5 });
+    this.say(`Timing set to ${settings.offset} milliseconds`);
+  }
+
   dropSession() {
     clearTimeout(this.startTimer);
     this.token += 1;
@@ -390,10 +400,11 @@ export class App {
     this.last = now;
     if (gap <= 0) return;
     this.stage.quality.frame(gap);
+    this.interval += (Math.min(gap, 34) - this.interval) * 0.05;
     if (this.engine.ctx && this.engine.ready) this.engine.clock.sample();
     let time = 0;
     if (this.session) {
-      time = this.session.phase === 'waiting' ? -3.5 : this.session.update(now);
+      time = this.session.phase === 'waiting' ? -3.5 : this.session.update(now, Math.min(this.interval * 1.5, 30) / 1000);
       if (this.session) this.hud.update(this.session.score, time / this.session.song.duration);
     }
     // After a pause the music steps back a moment; ease the picture there instead of jumping.

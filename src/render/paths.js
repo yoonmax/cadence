@@ -1,56 +1,60 @@
-import { clamp, mix, smooth } from '../motion/spring.js';
+import { clamp, mix } from '../motion/spring.js';
 
-// Four strings fan out of the distance, bow outward like the strings of a lyre, and
-// arrive exactly above their keys. `lane` may be fractional, so a line can cross between them.
+const FAR = 0.76;
+const RISE = 1.2;
+
+// Four straight strings in gentle perspective, each ending exactly above its key, so a
+// glance at any height is enough to know which key a note belongs to. `lane` may be fractional.
 export class Paths {
   constructor() {
-    this.sway = 0;
     this.out = { x: 0, y: 0 };
   }
 
-  layout({ centerX, pitch, top, bottom }) {
+  // `ring` is the radius of the contact rings; strings stop at `rim`, where a ring begins.
+  layout({ centerX, pitch, top, bottom, ring }) {
     Object.assign(this, { centerX, pitch, top, bottom });
+    this.rim = (1 - ring / (bottom - top)) ** (1 / RISE);
   }
 
   at(lane, u, out = this.out) {
-    const l = lane - 1.5;
-    const s = Math.sin(Math.PI * clamp(u));
-    const spread = mix(0.34, 1, smooth(clamp(u * 1.04)));
-    const bow = 0.30 * l * s * s;
-    const lean = this.sway * s * (1 - 0.35 * u);
-    out.x = this.centerX + this.pitch * (l * spread + bow + lean);
-    const rise = u < 1 ? u ** 1.32 : 1 + (u - 1) * 1.32;
+    const rise = u < 1 ? Math.max(u, 0) ** RISE : 1 + (u - 1) * RISE;
+    out.x = this.centerX + this.pitch * (lane - 1.5) * mix(FAR, 1, Math.min(rise, 1));
     out.y = mix(this.top, this.bottom, rise);
     return out;
   }
 }
 
-// The line the melody draws through the keys, as a smooth function of time.
-export class MelodyLine {
-  constructor(notes) {
-    this.stops = [];
-    for (const note of notes) {
-      const last = this.stops.at(-1);
-      if (last && note.time - last.time < 0.01) last.lane = Math.max(last.lane, note.lane);
-      else this.stops.push({ time: note.time, lane: note.lane, rest: note.time + note.duration, glide: note.glide });
-    }
-    this.cursor = 0;
-  }
+// How quickly a link lets go once its first note has been played, in seconds.
+const RELEASE = 0.2;
+const NEARBY = 2.2;
 
-  // Index of the last stop at or before `time`; time mostly moves forward, so walk.
-  seek(time) {
-    let i = clamp(this.cursor, 0, this.stops.length - 1);
-    while (i > 0 && this.stops[i].time > time) i -= 1;
-    while (i + 1 < this.stops.length && this.stops[i + 1].time <= time) i += 1;
-    return i;
+// The thread of the tune: one link from each note to the next. A link is tied to its two
+// notes for its whole life, so nothing slides along the rings when a note is played.
+export function linkNotes(notes) {
+  const stops = [];
+  for (const note of notes) {
+    const last = stops.at(-1);
+    if (last && note.time - last.time < 0.01) {
+      last.lanes.push(note.lane);
+      last.rest = Math.max(last.rest, note.time + note.duration);
+    } else stops.push({ time: note.time, rest: note.time + note.duration, lanes: [note.lane], glide: note.glide });
   }
-
-  sample(time, i) {
-    const a = this.stops[i];
-    const b = this.stops[i + 1];
-    if (!b || time <= a.time) return a.lane;
-    const from = Math.min(Math.max(a.time, a.rest), b.time - 0.05);
-    if (time <= from) return a.lane;
-    return mix(a.lane, b.lane, smooth(clamp((time - from) / (b.time - from))));
+  const links = [];
+  for (let i = 0; i + 1 < stops.length; i += 1) {
+    const a = stops[i];
+    const b = stops[i + 1];
+    const gap = b.time - a.rest;
+    let pair = null;
+    for (const from of a.lanes) for (const to of b.lanes) if (!pair || Math.abs(from - to) < Math.abs(pair[0] - pair[1])) pair = [from, to];
+    if (pair[0] === pair[1] || gap <= 0.02 || gap >= NEARBY) continue;
+    links.push({
+      start: a.rest,
+      end: b.time,
+      from: pair[0],
+      to: pair[1],
+      release: Math.min(RELEASE, gap * 0.9),
+      weight: (a.glide && a.glide === b.glide ? 1.7 : 1) * clamp((NEARBY - gap) / 0.8),
+    });
   }
+  return links;
 }

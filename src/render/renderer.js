@@ -81,7 +81,7 @@ export class Renderer {
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     text.forEach((t, i) => {
-      pen.font = `500 ${t.length > 2 ? 34 : 58}px "Outfit Variable", system-ui, sans-serif`;
+      pen.font = `600 ${t.length > 2 ? 34 : 58}px "Outfit Variable", system-ui, sans-serif`;
       pen.fillText(t, i * 128 + 64, 68);
     });
     gl.bindTexture(gl.TEXTURE_2D, this.letters);
@@ -153,6 +153,9 @@ export class Renderer {
     gl.useProgram(point.program);
     gl.uniform2f(point.uniforms.size, this.width, this.height);
     gl.uniform1f(point.uniforms.pixel, this.pixel * 0.75);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.letters);
+    gl.uniform1i(point.uniforms.letters, 0);
     this.points.flush();
   }
 

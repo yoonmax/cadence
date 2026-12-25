@@ -66,6 +66,26 @@ describe('song position', () => {
     });
   });
 
+  it('ignores a single bad reading but follows a real change', () => {
+    let audio = 0;
+    let ms = 0;
+    const clock = new AudioClock({ get currentTime() { return audio; }, outputLatency: 0 }, () => ms);
+    const tick = (slip = 0) => {
+      ms += 16;
+      audio += 0.016;
+      audio += slip;
+      clock.sample();
+      audio -= slip;
+    };
+    for (let i = 0; i < 60; i += 1) tick();
+    const before = clock.heardTimeAt(ms) - audio;
+    tick(0.08);
+    expect(Math.abs(clock.heardTimeAt(ms) - audio - before)).toBeLessThan(0.001);
+    audio += 0.2;
+    for (let i = 0; i < 6; i += 1) tick();
+    expect(Math.abs(clock.heardTimeAt(ms) - audio)).toBeLessThan(0.003);
+  });
+
   it('places an input event by its own timestamp, not by when it is handled', () => {
     const r = rig();
     r.clock.sample();

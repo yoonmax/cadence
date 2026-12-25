@@ -1,6 +1,6 @@
 import { Spring, clamp, mix, smooth } from '../motion/spring.js';
 import { Effects } from './effects.js';
-import { MelodyLine, Paths } from './paths.js';
+import { Paths, linkNotes } from './paths.js';
 import { Portrait } from './portrait.js';
 import { Quality } from './quality.js';
 import { Renderer } from './renderer.js';
@@ -8,16 +8,17 @@ import { Renderer } from './renderer.js';
 const APPROACH = { easy: 2.5, normal: 2.1, hard: 1.65 };
 const WHITE = [0.93, 0.95, 0.98];
 const SLATE = [0.42, 0.47, 0.58];
-const MINT = [0.71, 0.85, 0.8];
 
 export const hex = (code) => [1, 3, 5].map((i) => parseInt(code.slice(i, i + 2), 16) / 255);
-// Light added to a dark scene drifts toward white; deepen a tint so it still reads as itself.
-const deepen = (c, out) => {
-  const grey = (c[0] + c[1] + c[2]) / 3;
-  for (let i = 0; i < 3; i += 1) out[i] = clamp(grey + (c[i] - grey) * 1.75 - 0.03);
+// Each lane keeps its own hue in every piece, so color alone can say which key comes next.
+const HUES = ['#8FB6FF', '#7FDCC0', '#F6CC86', '#F49DBD'].map(hex);
+const LINK_STEPS = 18;
+const HOLD_STEPS = 26;
+const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+const blendInto = (out, a, b, t) => {
+  for (let i = 0; i < 3; i += 1) out[i] = mix(a[i], b[i], t);
   return out;
 };
-const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 // Everything seen on the canvas. One continuous scene whose parts travel between screens.
 export class Stage {
@@ -43,6 +44,8 @@ export class Stage {
       light: new Spring(0, { frequency: 5 }),
       down: false,
       flash: 0,
+      guide: 0,
+      punch: new Spring(0, { frequency: 7, damping: 0.42 }),
       string: 0,
       mode: 2,
       dim: 0,
@@ -58,6 +61,9 @@ export class Stage {
     this.focusKey = -1;
     this.time = 0;
     this.point = { x: 0, y: 0 };
+    this.shade = [0, 0, 0];
+    this.catches = Array.from({ length: 12 }, () => ({ age: 9, life: 0.2, lane: 0, u: 1, strength: 0, glide: 0 }));
+    this.nextCatch = 0;
     this.keyList = this.keys.map((_, i) => ({ tint: this.lanes[i], seed: i * 1.7 + 0.3 }));
     this.resize(true);
   }
@@ -90,6 +96,8 @@ export class Stage {
     const depth = clamp(height * 0.15, 9, 15);
     const floor = narrow ? 30 + inset : clamp(H * 0.07, 26, 62);
     const rest = H - floor - depth - height / 2;
+    this.noteSize = clamp(pitch * 0.42, 50, 70);
+    this.ringSize = this.noteSize * 0.32;
     this.board = { pitch, width: pitch * (narrow ? 0.88 : 0.855), height, depth, y: rest };
     const menuY = H * (narrow ? 0.73 : 0.76);
     this.keys.forEach((k, i) => {
@@ -113,12 +121,12 @@ export class Stage {
     });
     const contact = rest - height / 2 - clamp(H * 0.05, 30, 46);
     this.contact = contact;
-    this.paths.layout({ centerX: W / 2, pitch, top: Math.max(H * 0.115, 74), bottom: contact });
+    this.paths.layout({ centerX: W / 2, pitch, top: Math.max(H * 0.115, 74), bottom: contact, ring: this.ringSize });
     const ring = {
       menu: { x: W / 2, y: H * 0.40, radius: Math.min(W, H) * 0.30, alpha: 0 },
       library: narrow && H < 720 ? { x: W / 2, y: H * 0.172, radius: H * 0.125, alpha: 0.95 } : narrow ? { x: W / 2, y: H * 0.205, radius: Math.min(W * 0.36, H * 0.15), alpha: 0.95 }
         : flat ? { x: W * 0.71, y: H * 0.36, radius: H * 0.3, alpha: 1 } : { x: W * 0.71, y: H * 0.455, radius: Math.min(W * 0.24, H * 0.36), alpha: 1 },
-      play: { x: W / 2, y: mix(this.paths.top, contact, 0.5), radius: Math.min(W * 0.6, (contact - this.paths.top) * 0.55), alpha: 0.2 },
+      play: { x: W / 2, y: mix(this.paths.top, contact, 0.5), radius: Math.min(W * 0.6, (contact - this.paths.top) * 0.55), alpha: 0.1 },
       results: narrow ? { x: W / 2, y: H * 0.235, radius: Math.min(W * 0.40, H * 0.175), alpha: 1 }
         : { x: W * 0.69, y: H * 0.48, radius: Math.min(W * 0.265, H * 0.40), alpha: 1 },
     }[mode];
@@ -150,8 +158,10 @@ export class Stage {
   beginSong(session) {
     this.session = session;
     this.approach = APPROACH[session.level] / this.settings.speed;
-    this.line = new MelodyLine(session.notes);
+    this.links = linkNotes(session.notes);
+    this.firstLink = 0;
     this.first = 0;
+    this.shown = -3.5;
     this.pulseAt = 0;
     this.span = session.song.duration;
     this.portrait.clearLight();
@@ -162,6 +172,8 @@ export class Stage {
     this.levelling = true;
     this.fadeIn = 0;
     this.missed = new Map();
+    for (const c of this.catches) c.age = c.life;
+    for (const k of this.keys) k.guide = 0;
   }
 
   endSong() {
@@ -218,16 +230,22 @@ export class Stage {
     const combo = clamp(this.session.score.combo / 60);
     k.flash = strength * (calm ? 0.6 : 1);
     k.string = strength;
+    k.guide = 0;
+    if (!calm) k.punch.velocity += 9 * strength;
     const tone = this.session.song.melody[note.tones[0]];
     k.mode = 2 + (tone.midi % 3);
-    this.effects.drop(p.x, p.y, k.y.value - 6, bright, strength);
     const chord = note.partner >= 0;
+    // The note itself is drawn into its ring from wherever it was, then falls into the key.
+    const caught = this.catches[this.nextCatch];
+    this.nextCatch = (this.nextCatch + 1) % this.catches.length;
+    Object.assign(caught, { age: 0, lane: note.lane, u: clamp(1 - (note.time - this.shown) / this.approach, 0.8, 1.1), strength, glide: note.glide, hold: note.duration > 0 });
+    this.effects.drop(p.x, p.y, k.y.value - 6, bright, strength);
     this.effects.ripple(p.x, p.y, {
-      from: 13, to: (chord ? 104 : 62) + strength * 22 + combo * 20, life: chord ? 0.95 : 0.66, alpha: 0.35 + 0.45 * strength, color: bright, width: 0.95,
+      from: 20, to: (chord ? 58 : 46) + strength * 12 + combo * 8, life: 0.42 + 0.1 * strength, alpha: 0.3 + 0.55 * strength, color: bright, width: 1.15,
     });
     if (grade === 'perfect' && !calm) {
-      this.effects.ripple(p.x, p.y, { from: 10, to: 118 + combo * 60, life: 0.95, alpha: 0.24 + 0.1 * combo, color, width: 0.55, delay: 0.05 });
-      this.effects.burst(p.x, p.y, 7 + combo * 6, bright, { speed: 105, up: 34, life: 0.75 });
+      this.effects.ripple(p.x, p.y, { from: 18, to: 78 + combo * 22, life: 0.62, alpha: 0.2 + 0.08 * combo, color, width: 0.6, delay: 0.04 });
+      this.effects.burst(p.x, p.y, 8 + combo * 6, bright, { speed: 150, up: 46, life: 0.55 });
     }
     if (chord) {
       const other = this.session.notes[note.partner];
@@ -255,6 +273,7 @@ export class Stage {
     const r = this.renderer;
     if (r.lost) return;
     this.time += dt;
+    this.dt = dt;
     this.animate(dt);
     const { strips, points } = r;
     const focus = [this.portrait.x.value, this.portrait.y.value];
@@ -264,11 +283,12 @@ export class Stage {
     this.drawWaves(strips, tier);
     if (this.ribbon.value > 0.004) this.drawMenuRibbon(strips, points);
     if (this.stringAlpha.value > 0.004) this.drawStrings(strips, tier);
-    if (this.session) this.drawMusic(songTime, strips, points, tier);
+    if (this.stringAlpha.value > 0.004) this.drawTargets(points);
+    if (this.session) this.drawMusic(songTime, strips, points);
     r.flushStrips();
     r.flushPoints();
     this.drawKeys();
-    if (this.stringAlpha.value > 0.004) this.drawTargets(points);
+    this.drawCatches(points, dt);
     this.effects.draw(points, strips);
     r.flushStrips();
     r.flushPoints();
@@ -281,10 +301,7 @@ export class Stage {
       this.tintB[c] += (this.goalB[c] - this.tintB[c]) * ease;
     }
     for (let i = 0; i < 4; i += 1) {
-      const t = i / 3;
-      const accent = i === 2 ? 0.6 : 0;
-      for (let c = 0; c < 3; c += 1) this.lanes[i][c] = mix(mix(this.tintA[c], this.tintB[c], t), MINT[c], accent);
-      deepen(this.lanes[i], this.lanes[i]);
+      for (let c = 0; c < 3; c += 1) this.lanes[i][c] = mix(HUES[i][c], mix(this.tintA[c], this.tintB[c], i / 3), 0.16);
     }
     for (const k of this.keys) {
       k.x.step(dt);
@@ -293,8 +310,9 @@ export class Stage {
       k.alpha.step(dt);
       k.press.to(k.down ? 1 : 0).tune(k.down ? 11 : 5.2, k.down ? 0.72 : 0.6).step(dt);
       k.flash *= Math.exp(-dt * 7.5);
-      k.light.to((k.down ? 0.34 : 0) + (k.held ? 0.34 + 0.05 * Math.sin(this.time * 9) : 0)).step(dt);
-      k.string *= Math.exp(-dt * 3.4);
+      k.punch.step(dt);
+      k.light.to((k.down ? 0.34 : 0) + 0.3 * k.guide ** 2 + (k.held ? 0.34 + 0.05 * Math.sin(this.time * 9) : 0)).step(dt);
+      k.string *= Math.exp(-dt * 5);
       k.dim *= Math.exp(-dt * 3);
     }
     for (const s of [this.stringAlpha, this.ribbon, this.curve, this.reveal, this.energy, this.hush, this.bass]) s.step(dt);
@@ -302,7 +320,6 @@ export class Stage {
       this.portrait.turn *= Math.exp(-dt * 2.4);
       if (Math.abs(this.portrait.turn) < 0.001) this.levelling = false;
     }
-    this.paths.sway = this.reduced ? 0 : 0.42 * Math.sin(this.time * 0.17) + 0.12 * Math.sin(this.time * 0.41);
     this.portrait.update(dt);
     this.effects.update(dt);
   }
@@ -379,21 +396,59 @@ export class Stage {
     for (let lane = 0; lane < 4; lane += 1) {
       const k = this.keys[lane];
       const color = this.lanes[lane];
-      const swing = reduced ? 0 : k.string * 7 * Math.cos(this.time * 78);
+      const swing = reduced ? 0 : k.string * 4 * Math.cos(this.time * 78);
       strips.begin();
       for (let i = 0; i <= tier.steps; i += 1) {
-        const u = i / tier.steps;
+        const u = (i / tier.steps) * this.paths.rim;
         const p = this.paths.at(lane, u, this.point);
-        const shake = swing * Math.sin(Math.PI * u * k.mode) * u;
-        strips.point(p.x + shake, p.y, 4 + k.string * 5, 0.42 + k.string * 0.3, color, alpha * (0.05 + 0.25 * u * u + k.string * 0.35 * u) * smooth(clamp(u * 4)));
+        const shake = swing * Math.sin((Math.PI * u * k.mode) / this.paths.rim) * u;
+        strips.point(p.x + shake, p.y, 4 + k.string * 5, 0.42 + k.string * 0.3, color, alpha * (0.10 + 0.14 * u + k.string * 0.35 * u) * smooth(clamp(u * 5)));
       }
       strips.end();
+      this.drawGuide(strips, k, lane, color, alpha, swing);
       // A short filament carries the string from the contact ring into the key.
       const foot = k.y.value - (this.board.height / 2) * k.size.value;
       strips.begin();
-      strips.point(k.x.value, this.contact + 17, 4, 0.5, color, alpha * (0.30 + k.flash * 0.6));
-      strips.point(k.x.value, foot + 2, 4, 0.5, color, alpha * (0.12 + k.flash * 0.6));
+      strips.point(k.x.value, this.contact + this.ringSize + 1, 4, 0.5 + k.guide * 0.4, color, alpha * (0.26 + k.flash * 0.6 + k.guide * 0.5));
+      strips.point(k.x.value, foot + 2, 4, 0.5 + k.guide * 0.4, color, alpha * (0.12 + k.flash * 0.6 + k.guide * 0.5));
       strips.end();
+    }
+  }
+
+  // Light runs down the string from the nearest note to its key, and up from the ring on a hit.
+  drawGuide(strips, k, lane, color, alpha, swing) {
+    const { rim } = this.paths;
+    if (k.guide > 0.01 && k.guideFrom < rim) {
+      strips.begin();
+      for (let i = 0; i <= 8; i += 1) {
+        const u = mix(k.guideFrom, rim, i / 8);
+        const p = this.paths.at(lane, u, this.point);
+        strips.point(p.x + swing * Math.sin((Math.PI * u * k.mode) / rim) * u, p.y, 7, 0.9, color, alpha * k.guide * 0.6);
+      }
+      strips.end();
+    }
+    if (k.flash > 0.36 && !this.reduced) {
+      strips.begin();
+      for (let i = 0; i <= 10; i += 1) {
+        const t = i / 10;
+        const p = this.paths.at(lane, mix(0.66, rim, t), this.point);
+        strips.point(p.x, p.y, 34 * (0.5 + 0.5 * t), 0.2, color, alpha * (k.flash - 0.36) * t * t * 1.5);
+      }
+      strips.end();
+    }
+  }
+
+  // A caught note snaps into its ring, swells once and is gone.
+  drawCatches(points, dt) {
+    for (const c of this.catches) {
+      if (c.age >= c.life) continue;
+      const t = c.age / c.life;
+      const settle = 1 - (1 - Math.min(t / 0.3, 1)) ** 3;
+      const p = this.paths.at(c.lane, mix(c.u, 1, settle), this.point);
+      const swell = this.reduced ? 1 : 1 + 0.34 * c.strength * Math.sin(Math.PI * Math.min(t * 0.9, 1) * 0.6);
+      const color = blendInto(this.shade, this.lanes[c.lane], WHITE, 0.35 + 0.4 * (1 - t));
+      points.add(c.glide ? 4 : 1, p.x, p.y, this.noteSize * swell, color, (1 - t) ** 1.5, 1.8 * c.strength, -2);
+      c.age += dt;
     }
   }
 
@@ -403,27 +458,31 @@ export class Stage {
       const k = this.keys[lane];
       const p = this.paths.at(lane, 1, this.point);
       const color = blend(this.lanes[lane], SLATE, k.dim * 0.8);
-      points.add(3, p.x, p.y, 36 + k.flash * 5, blend(color, WHITE, 0.35), alpha * (0.62 - k.dim * 0.3 + k.flash * 0.4), 0.8);
+      points.add(3, p.x, p.y, this.noteSize * 0.76 * (1 + 0.16 * k.punch.value) + k.flash * 5, blend(color, WHITE, 0.25), alpha * (0.66 - k.dim * 0.3 + k.flash * 0.4 + k.guide * 0.3), 0.35);
     }
   }
 
-  drawMusic(songTime, strips, points, tier) {
+  drawMusic(songTime, strips, points) {
     const { session, approach } = this;
     const { notes, judge, score, song } = session;
     const alpha = this.stringAlpha.value;
     const combo = clamp(score.combo / 60);
+    this.shown = songTime;
     while (this.pulseAt < song.pulses.length && song.pulses[this.pulseAt][0] <= songTime) {
       const [, , velocity] = song.pulses[this.pulseAt];
       this.bass.velocity += (velocity / 100) * 2.2;
       this.energy.to(clamp((velocity - 28) / 90) * 0.55 + combo * 0.5);
       this.pulseAt += 1;
     }
-    this.portrait.alpha.to(this.mode === 'play' ? 0.2 + combo * 0.12 : this.portrait.alpha.target);
+    this.portrait.alpha.to(this.mode === 'play' ? 0.1 + combo * 0.06 : this.portrait.alpha.target);
 
-    this.drawMelodyLine(songTime, strips, points, alpha, combo, tier);
+    this.drawLinks(songTime, strips, alpha, combo);
 
     while (this.first < notes.length && notes[this.first].time + notes[this.first].duration < songTime - 1.2) this.first += 1;
-    for (const k of this.keys) k.held = false;
+    for (const k of this.keys) {
+      k.held = false;
+      k.ahead = 0;
+    }
     let last = this.first;
     while (last < notes.length && notes[last].time < songTime + approach) last += 1;
     // Far notes first, so the nearest one is always on top.
@@ -435,7 +494,7 @@ export class Stage {
       if (!waiting && !holding && missed === undefined) continue;
       const color = this.lanes[note.lane];
       const u = 1 - (note.time - songTime) / approach;
-      if (note.duration && (waiting || holding)) this.drawHold(note, songTime, holding, strips, points, color, alpha, tier);
+      if (note.duration && (waiting || holding)) this.drawHold(note, songTime, holding, strips, points, color, alpha);
       if (holding) continue;
       let fade = smooth(clamp(u * 5)) * alpha;
       let tint = color;
@@ -453,8 +512,14 @@ export class Stage {
       if (note.partner > i && missed === undefined) this.drawTie(note, notes[note.partner], u, strips, fade);
       const p = this.paths.at(note.lane, Math.min(u, 1.12), this.point);
       const near = clamp(u);
-      const size = (26 + 42 * near ** 1.2) * (note.partner >= 0 ? 1.06 : 1);
-      points.add(note.glide ? 4 : 1, p.x, p.y + sink, size, tint, fade * (0.74 + 0.26 * near), 0.55 + 0.75 * near ** 3);
+      // Drawn farthest first, so the last write is the note this key plays next.
+      if (waiting) this.keys[note.lane].ahead = near;
+      points.add(note.glide ? 4 : 1, p.x, p.y + sink, this.noteSize * (0.64 + 0.36 * near), tint, fade, 0.5 + 0.7 * near ** 3, this.labels ? note.lane : -1);
+    }
+    for (const k of this.keys) {
+      const goal = smooth(clamp((k.ahead - 0.35) / 0.6));
+      k.guide += (goal - k.guide) * (1 - Math.exp(-this.dt * (goal > k.guide ? 9 : 22)));
+      k.guideFrom = k.ahead;
     }
   }
 
@@ -464,12 +529,12 @@ export class Stage {
     const color = blend(this.lanes[a.lane], this.lanes[b.lane], 0.5);
     for (let i = 0; i <= 12; i += 1) {
       const p = this.paths.at(mix(a.lane, b.lane, i / 12), Math.min(u, 1.12), this.point);
-      strips.point(p.x, p.y, 7, 0.7, color, fade * 0.62);
+      strips.point(p.x, p.y, 8, 1.3, color, fade * 0.7);
     }
     strips.end();
   }
 
-  drawHold(note, songTime, holding, strips, points, color, alpha, tier) {
+  drawHold(note, songTime, holding, strips, points, color, alpha) {
     const { approach } = this;
     const from = holding ? songTime : note.time;
     const to = note.time + note.duration;
@@ -478,69 +543,53 @@ export class Stage {
     if (u0 <= u1) return;
     const k = this.keys[note.lane];
     if (holding) k.held = true;
-    const steps = Math.max(8, Math.round(tier.steps * 2.2 * (u0 - u1)));
     const breathe = holding && !this.reduced ? 1 : 0;
     strips.begin();
-    for (let i = 0; i <= steps; i += 1) {
-      const u = mix(u0, u1, i / steps);
+    for (let i = 0; i <= HOLD_STEPS; i += 1) {
+      // Closer together near the far end, where the ribbon closes in a round cap.
+      const u = mix(u1, u0, (i / HOLD_STEPS) ** 2);
       const p = this.paths.at(note.lane, u, this.point);
-      const depth = 0.34 + 0.66 * clamp(u);
-      const flow = 1 + breathe * 0.12 * Math.sin(u * 15 - this.time * 9);
-      const core = 7.2 * depth * flow * (0.42 + 0.58 * Math.sqrt(clamp((u - u1) / 0.12)));
-      strips.point(p.x + breathe * 1.8 * Math.sin(u * 9 + this.time * 6) * (1 - clamp(u)), p.y, core + 12 * depth, core, color,
-        alpha * (holding ? 0.86 : 0.52) * smooth(clamp(u * 5)));
+      const depth = 0.5 + 0.5 * clamp(u);
+      const flow = 1 + breathe * 0.1 * Math.sin(u * 15 - this.time * 9);
+      const cap = clamp(((u - u1) * (this.paths.bottom - this.paths.top)) / 9);
+      const core = 9 * depth * flow * Math.sqrt(1 - (1 - cap) ** 2);
+      strips.point(p.x, p.y, core + 12 * depth, core, color, alpha * (holding ? 0.9 : 0.58) * smooth(clamp(u * 5)));
     }
     strips.end(1);
     const tail = this.paths.at(note.lane, u1, this.point);
-    if (u1 > 0.02) points.add(3, tail.x, tail.y, 15 * (0.4 + 0.6 * u1), color, alpha * 0.8, 0);
+    if (u1 > 0.02) points.add(0, tail.x, tail.y, 26 * (0.5 + 0.5 * u1), color, alpha * 0.9 * smooth(clamp(u1 * 5)));
     if (holding) {
       const p = this.paths.at(note.lane, 1, this.point);
-      points.add(1, p.x, p.y, 62 + 4 * Math.sin(this.time * 9), blend(color, WHITE, 0.3), alpha, 1.5);
+      points.add(note.glide ? 4 : 1, p.x, p.y, this.noteSize + 3 * Math.sin(this.time * 9), blend(color, WHITE, 0.3), alpha, 1.5, this.labels ? note.lane : -1);
       if (Math.random() < 0.22 * this.effects.density) {
         this.effects.mote(p.x + (Math.random() - 0.5) * 16, p.y, color, { vx: (Math.random() - 0.5) * 30, vy: -46 - Math.random() * 40, life: 1.1, size: 1.9, alpha: 0.7 });
       }
     }
   }
 
-  // One thread through every upcoming note: the shape of the tune before it is played.
-  drawMelodyLine(songTime, strips, points, alpha, combo, tier) {
-    const { line, approach } = this;
-    line.cursor = line.seek(songTime);
-    const steps = tier.steps * 3;
-    let i = line.cursor;
-    let open = false;
-    const strength = (0.26 + 0.26 * combo) * alpha;
-    for (let s = 0; s <= steps; s += 1) {
-      const u = 1 - s / steps;
-      const time = songTime + (1 - u) * approach;
-      while (i + 1 < line.stops.length && line.stops[i + 1].time <= time) i += 1;
-      const a = line.stops[i];
-      const b = line.stops[i + 1];
-      const before = time < line.stops[0].time;
-      const gap = b ? b.time - Math.max(a.rest, a.time) : 9;
-      const visible = !before && b && gap < 2.4;
-      if (!visible) {
-        if (open) strips.end();
-        open = false;
-        continue;
+  // The thread through the upcoming notes: the shape of the tune before it is played.
+  drawLinks(songTime, strips, alpha, combo) {
+    const { links, approach } = this;
+    while (this.firstLink < links.length && links[this.firstLink].start + links[this.firstLink].release < songTime) this.firstLink += 1;
+    const strength = (0.24 + 0.12 * combo) * alpha;
+    for (let n = this.firstLink; n < links.length; n += 1) {
+      const link = links[n];
+      const u0 = 1 - (link.start - songTime) / approach;
+      const u1 = Math.min(1 - (link.end - songTime) / approach, 1);
+      if (u0 <= 0) break;
+      const hold = 1 - smooth(clamp((songTime - link.start) / link.release));
+      const start = Math.min(u0, 1);
+      const a = this.lanes[link.from];
+      const b = this.lanes[link.to];
+      strips.begin();
+      for (let i = 0; i <= LINK_STEPS; i += 1) {
+        const t = i / LINK_STEPS;
+        const u = mix(start, u1, t);
+        const bend = mix(t, smooth(t), 0.7);
+        const p = this.paths.at(mix(link.from, link.to, bend), u, this.point);
+        strips.point(p.x, p.y, 5, 0.5 + 0.35 * clamp(u), blendInto(this.shade, a, b, bend), strength * link.weight * hold * smooth(clamp(u * 4)));
       }
-      if (!open) strips.begin();
-      open = true;
-      const lane = line.sample(time, i);
-      const p = this.paths.at(lane, u, this.point);
-      const linked = a.glide && a.glide === b.glide ? 1.9 : 1;
-      const color = blend(this.lanes[Math.floor(lane)], this.lanes[Math.min(3, Math.ceil(lane))], lane % 1);
-      strips.point(p.x, p.y, 6 * (0.5 + 0.5 * u), (0.35 + 0.5 * u) * (linked > 1 ? 1.35 : 1), color, strength * linked * smooth(clamp(u * 3.4)));
-    }
-    if (open) strips.end();
-    // The spark that runs ahead to the next key.
-    if (songTime > line.stops[0].time) {
-      const here = line.stops[line.cursor];
-      const next = line.stops[line.cursor + 1];
-      if (next && next.time - here.rest < 2.4) {
-        const p = this.paths.at(line.sample(songTime, line.cursor), 1, this.point);
-        points.add(5, p.x, p.y, 9, WHITE, alpha * 0.55);
-      }
+      strips.end();
     }
   }
 

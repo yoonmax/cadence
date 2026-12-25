@@ -116,7 +116,7 @@ export class StripBatch {
 export class PointBatch {
   constructor(gl, capacity = 1400) {
     this.gl = gl;
-    this.stride = 9;
+    this.stride = 10;
     this.capacity = capacity;
     this.data = new Float32Array(capacity * this.stride);
     this.count = 0;
@@ -126,7 +126,7 @@ export class PointBatch {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
     const step = this.stride * 4;
-    [[1, 4, 0], [2, 4, 16], [3, 1, 32]].forEach(([slot, size, at]) => {
+    [[1, 4, 0], [2, 4, 16], [3, 2, 32]].forEach(([slot, size, at]) => {
       gl.enableVertexAttribArray(slot);
       gl.vertexAttribPointer(slot, size, gl.FLOAT, false, step, at);
       gl.vertexAttribDivisor(slot, 1);
@@ -138,7 +138,7 @@ export class PointBatch {
     gl.bindVertexArray(null);
   }
 
-  add(kind, x, y, reach, color, alpha, extra = 0) {
+  add(kind, x, y, reach, color, alpha, extra = 0, mark = -1) {
     if (this.count >= this.capacity || alpha <= 0.002) return;
     const o = this.count * this.stride;
     const d = this.data;
@@ -151,6 +151,7 @@ export class PointBatch {
     d[o + 6] = color[2];
     d[o + 7] = alpha;
     d[o + 8] = extra;
+    d[o + 9] = mark;
     this.count += 1;
   }
 

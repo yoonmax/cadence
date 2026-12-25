@@ -1,11 +1,14 @@
 // Maps the page clock, which stamps input events and frames, onto the audio clock,
 // which decides what the player hears. Song position is always derived, never counted.
 
+const STRAYS = 4;
+
 export class AudioClock {
   constructor(ctx, now = () => performance.now()) {
     this.ctx = ctx;
     this.now = now;
     this.offset = null;
+    this.strays = 0;
     this.latency = readLatency(ctx);
   }
 
@@ -14,11 +17,16 @@ export class AudioClock {
   }
 
   // Call once per frame. The audio clock advances in blocks, so single readings
-  // jitter by a few milliseconds; a slow filter removes that without adding drift.
+  // jitter by a few milliseconds; a slow filter removes that without adding drift. One
+  // reading far from the rest is a hiccup to ignore; several in a row mean the clock moved.
   sample() {
     const measured = this.ctx.currentTime - this.now() / 1000;
-    if (this.offset === null || Math.abs(measured - this.offset) > 0.03) this.offset = measured;
-    else this.offset += (measured - this.offset) * 0.06;
+    const gap = Math.abs(measured - this.offset);
+    this.strays = gap > 0.03 ? this.strays + 1 : 0;
+    if (this.offset === null || this.strays >= STRAYS) {
+      this.offset = measured;
+      this.strays = 0;
+    } else if (!this.strays) this.offset += (measured - this.offset) * 0.06;
     this.latency += (readLatency(this.ctx) - this.latency) * 0.05;
   }
 

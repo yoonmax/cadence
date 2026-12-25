@@ -57,7 +57,10 @@ if (job === 'frames') {
 }
 
 if (job === 'audio') {
-  await Promise.all([['fur-elise', 'normal', 0.3], ['clair-de-lune', 'normal', 1.35], ['canon-in-d', 'hard', 30.2], ['turkish-march', 'hard', 20]].map(async ([song, level, from]) => {
+  const takes = [['fur-elise', 'normal', 0.3], ['clair-de-lune', 'normal', 1.35], ['canon-in-d', 'hard', 30.2], ['turkish-march', 'hard', 20],
+    ['mountain-king', 'hard', 90], ['entertainer', 'hard', 8], ['nocturne', 'normal', 1]];
+  const only = process.argv[3]?.split(',');
+  await Promise.all(takes.filter(([song]) => !only || only.includes(song)).map(async ([song, level, from]) => {
     const page = await open(instance, server.url, { query: '?test&auto' });
     await performFrom(page, song, level, from);
     const mix = await record(page, 14);

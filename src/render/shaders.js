@@ -97,11 +97,12 @@ export const POINT_VERT = `${HEAD}
 layout(location = 0) in vec2 corner;
 layout(location = 1) in vec4 place;
 layout(location = 2) in vec4 tint;
-layout(location = 3) in float extra;
+layout(location = 3) in vec2 extra;
 uniform vec2 size;
 out vec2 q;
 out vec4 vTint;
 out float vExtra;
+flat out float mark;
 flat out int kind;
 flat out float reach;
 void main() {
@@ -111,17 +112,20 @@ void main() {
   reach = place.z;
   kind = int(place.w + 0.5);
   vTint = tint;
-  vExtra = extra;
+  vExtra = extra.x;
+  mark = extra.y;
 }`;
 
 export const POINT_FRAG = `${HEAD}
 in vec2 q;
 in vec4 vTint;
 in float vExtra;
+flat in float mark;
 flat in int kind;
 flat in float reach;
 out vec4 color;
 uniform float pixel;
+uniform sampler2D letters;
 float ring(float d, float r, float w) {
   float e = max(pixel, 0.5);
   return 1.0 - smoothstep(w - e, w + e, abs(d - r));
@@ -129,20 +133,32 @@ float ring(float d, float r, float w) {
 void main() {
   float d = length(q);
   float n = d / reach;
+  // Sampled before any branch so the mip level stays continuous.
+  vec2 g = q / (reach * 0.47);
+  float ink = texture(letters, vec2((max(mark, 0.0) + clamp(g.x, -0.94, 0.94) * 0.5 + 0.5) / 4.0, clamp(g.y, -0.94, 0.94) * 0.5 + 0.5)).r;
   if (n > 1.0) discard;
+  float cover = 0.0;
   float fall = 1.0 - n;
   vec3 c = vec3(0);
   float e = max(pixel, 0.5);
   if (kind == 0) {
     c = vTint.rgb * fall * fall * fall;
   } else if (kind == 1 || kind == 4) {
+    // Tinted glass that hides whatever passes behind it, carrying the letter of its key.
     float r = reach * 0.32;
-    float dot = kind == 1 ? d : (abs(q.x) + abs(q.y)) * 0.80;
-    float center = 1.0 - smoothstep(r * 0.44 - e, r * 0.44 + e, dot);
-    float inner = exp(-pow(d / (r * 0.62), 2.0));
-    float outline = kind == 1 ? ring(d, r, 0.9) : ring((abs(q.x) + abs(q.y)) * 0.74, r, 0.9);
-    float glass = 1.0 - smoothstep(r - e, r + e, d);
-    c = vec3(1.0) * center * 0.95 + vTint.rgb * (inner * 0.55 + outline * 0.95 + glass * 0.26 + pow(fall, 3.4) * 0.34 * vExtra);
+    float shape = kind == 1 ? d : (abs(q.x) + abs(q.y)) * 0.76;
+    float glass = 1.0 - smoothstep(r - e, r + e, shape);
+    float rim = 1.0 - smoothstep(1.1 - e, 1.1 + e, abs(shape - r + 1.1));
+    float inside = clamp(shape / r, 0.0, 1.0);
+    float lit = 0.50 + 0.18 * inside * inside - 0.16 * q.y / r;
+    float dotted = 1.0 - smoothstep(r * 0.36 - e, r * 0.36 + e, shape);
+    float sign = mark < -0.5 ? dotted : smoothstep(0.12, 0.72, ink) * glass;
+    vec3 body = vTint.rgb * lit;
+    body = mix(body, mix(vTint.rgb, vec3(1), 0.45), rim);
+    body = mix(body, vec3(1), sign);
+    c = body * glass + vTint.rgb * pow(fall, 3.2) * 0.36 * vExtra * (1.0 - glass);
+    // A caught note is pure light, so it can fade without leaving a grey shape behind.
+    cover = mark < -1.5 ? 0.0 : glass;
   } else if (kind == 2) {
     float r = reach - 7.0;
     float line = ring(d, r, vExtra);
@@ -155,7 +171,7 @@ void main() {
     float center = 1.0 - smoothstep(reach * 0.22 - e, reach * 0.22 + e, d);
     c = vec3(1.0) * center * 0.8 + vTint.rgb * fall * fall * 0.7;
   }
-  color = vec4(c * vTint.a, 0);
+  color = vec4(c * vTint.a, cover * vTint.a);
 }`;
 
 // A slab of frosted resin lit from within.
@@ -209,7 +225,7 @@ void main() {
     vec2 n = f / h;
     float grain = hash(floor(q * 1.6) + seed) - 0.5;
     float cloud = noise(q / (34.0 * scale) + seed * 7.0) - 0.5;
-    vec3 milk = mix(vec3(0.205, 0.262, 0.372), tint, 0.24);
+    vec3 milk = mix(vec3(0.190, 0.236, 0.330), tint * tint, 0.34);
 
     // Side wall: deeper, saturated, catching light toward its lower lip.
     float fallDown = clamp((q.y - sink - h.y + radius) / (depth + radius), 0.0, 1.0);
