@@ -4,7 +4,7 @@ The code is MIT licensed. The music, recordings and typeface below belong to the
 
 ## Scores
 
-All six pieces are in the public domain. The note data comes from editions published by the [Mutopia Project](https://www.mutopiaproject.org); the MIDI files are in [`tools/scores`](tools/scores).
+All nine pieces are in the public domain. The note data comes from editions published by the [Mutopia Project](https://www.mutopiaproject.org); the MIDI files are in [`tools/scores`](tools/scores).
 
 | Piece | Composer | Edition | License |
 | --- | --- | --- | --- |
@@ -14,10 +14,13 @@ All six pieces are in the public domain. The note data comes from editions publi
 | Canon in D | Johann Pachelbel | [Mutopia 2047](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047), Michael Fischer v. Mollard | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Moonlight Sonata, first movement | Ludwig van Beethoven | [Mutopia 276](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=276), Stewart Holmes | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
 | Rondo alla Turca, from Sonata K. 331 | Wolfgang Amadeus Mozart | [Mutopia 108](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108), Rune Zedeler and Chris Sawer | Public domain |
+| In the Hall of the Mountain King, from Peer Gynt Suite No. 1 | Edvard Grieg | [Mutopia 1888](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888), Coyau | Public domain |
+| The Entertainer | Scott Joplin | [Mutopia 263](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263), Chris Sawer | Public domain |
+| Nocturne, Op. 9 No. 2 | Frédéric Chopin | [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590), Renato Biolcati Rinaldi | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
 Changes made: some pieces are excerpted and repeats are omitted (each song's `extent` says which bars are used). Tempo, dynamics and pedaling were added, melodies were separated from their accompaniment, and the notes were arranged for four keys.
 
-**Share-alike:** everything in `public/audio/moonlight` and `tools/scores` that derives from the Moonlight Sonata edition is offered under CC BY-SA 2.5.
+**Share-alike:** everything in `public/audio/moonlight` and `tools/scores` that derives from the Moonlight Sonata edition is offered under CC BY-SA 2.5. Everything in `public/audio/nocturne` and `tools/scores` that derives from the Nocturne edition is offered under CC BY-SA 3.0.
 
 ## Piano
 

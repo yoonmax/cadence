@@ -17,6 +17,9 @@ const OPENINGS = {
   'ode-to-joy': 'B4 B4 C5 D5 D5 C5 B4 A4 G4 G4 A4 B4 B4 A4 A4',
   'turkish-march': 'B4 A4 Ab4 A4 C5 D5 C5 B4 C5 E5 F5 E5 Eb5 E5 B5 A5 Ab5 A5 B5 A5 Ab5 A5 C6',
   moonlight: 'Ab3 C#4 E4 Ab3 C#4 E4 Ab3 C#4 E4 Ab3 C#4 E4',
+  'mountain-king': 'F#3 F#4 B1 C#2 D2 E2 F#2 D2 F#2 F2 C#2 F2 E2 C2 E2 B1 C#2 D2',
+  entertainer: 'D5 D6 E5 E6 C5 C6 A4 A5 B4 B5 G4 G5 D5 E5 C5 A4 B4 G4',
+  nocturne: 'Bb4 G5 F5 G5 F5 Eb5 Bb4 G5 C5 C6 G5 Bb5 Ab5 G5 F5 G5 D5 Eb5',
   'canon-in-d': 'D3 A2 B2 F#2 G2 D2 G2 A2 F#5 E5 D5 C#5 B4 A4 B4 C#5',
 };
 

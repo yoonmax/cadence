@@ -265,6 +265,97 @@ def canon(root):
     )
 
 
+def entertainer(root):
+    # Introduction, then the first, second, first and last strains; the trio in F is left out.
+    seg = [(0, 8), (40, 72), (104, 168), (272, 304)]
+    notes, total = splice(load(f"{root}/entertainer.mid"), seg)
+    right = [n for n in notes if n.track == 1]
+    left = bass_roles([n for n in notes if n.track == 2], 55)
+    top, comp, rest = skyline(right, reach=14)
+    melody = mark(top, "melody") + mark(comp, "companion")
+    mark(rest, "inner")
+    # Stride needs air: basses speak, chords stay short, and the pedal only colors the beat.
+    for n in left:
+        if 0.3 < n.dur <= 0.5:
+            n.dur *= 0.7
+    pedal = []
+    for b in grid(8, total - 2, 1):
+        pedal += [(b, True), (b + 0.42, False)]
+    return dict(
+        notes=melody + left + rest, melody=melody, total=total, pedal=sorted(pedal),
+        bpm=80, shape=[(0, 0.94), (5, 0.98), (7.2, 0.84), (8.5, 1), (38, 1), (40, 0.97), (42, 1.01), (70, 1), (72, 0.96), (74, 1),
+                       (102, 0.99), (104, 0.97), (106, 1.03), (130, 1.02), (133, 0.94), (total, 0.84)],
+        breath=0.014, phrase_len=8.0,
+        dynamics=[(0, 74), (6, 78), (8, 56), (12.5, 60), (13, 74), (16, 60), (22, 72), (24, 58), (30, 72), (39, 74), (40, 66), (56, 70), (66, 80),
+                  (72, 58), (78, 76), (88, 60), (94, 76), (103, 80), (104, 72), (110, 80), (116, 88), (120, 74), (130, 88), (total, 94)],
+        bar=2, offset=0, pulse=1, phrase=8, pickup=0.75, contour=0.25,
+        levels=dict(easy=dict(gap=0.72, stars=2, glide=False, hold=0.8), normal=dict(gap=0.36, chord=3, chord_gap=0.5, stars=5),
+                    hard=dict(gap=0.18, chord=2, chord_gap=0.36, stars=8)),
+        preview=(7.25, 24), resolve=(36, 48, 55, 60, 64, 67, 72),
+    )
+
+
+def mountain_king(root):
+    source = load(f"{root}/Dans_l_antre_du_roi_de_la_montagne.mid")
+    # The typeset file lets grace notes push the last chords late; put those chords back on the beat.
+    late = [n for n in source if n.track == 1 and n.beat >= 336]
+    strikes = sorted({n.beat for n in late if n.dur > 0.2})
+    for n in late:
+        chord = next(b for b in strikes if b >= n.beat - 1e-6)
+        n.beat += round(chord - 0.05) - chord
+    notes, total = splice(source, [(0, 350)])
+    right = [n for n in notes if n.track == 1]
+    left = [n for n in notes if n.track == 2]
+    top, comp, rest = skyline(right, reach=14)
+    roll = [n for n in left if 342 <= n.beat < 348]
+    melody = mark(top, "melody") + mark(comp, "companion") + mark(roll, "melody")
+    mark(rest, "inner")
+    under = bass_roles([n for n in left if not 342 <= n.beat < 348], 47)
+    pedal = [(0, True), (3.6, False)]
+    for b in grid(196, 340, 2):
+        pedal += [(b, True), (b + 1.7, False)]
+    pedal += [(342, True), (347.8, False), (349, True)]
+    return dict(
+        notes=melody + under + rest, melody=melody, total=total, pedal=sorted(pedal),
+        bpm=138, shape=[(0, 0.88), (4, 0.88), (68, 0.91), (100, 0.95), (164, 1.0), (196, 1.05), (260, 1.12), (291, 1.16), (293, 1.08), (340, 1.1),
+                        (347, 1.04), (total, 0.96)],
+        breath=0.008, phrase_len=16.0,
+        dynamics=[(0, 58), (4, 50), (66, 54), (68, 50), (98, 56), (100, 62), (130, 68), (162, 76), (180, 82), (196, 92), (258, 98), (290, 102),
+                  (292, 104), (299, 88), (303, 92), (308, 104), (320, 94), (339, 108), (342, 62), (347, 96), (total, 112)],
+        bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.15,
+        levels=dict(easy=dict(gap=0.84, stars=2, glide=False, hold=0.8), normal=dict(gap=0.42, chord=3, chord_gap=0.42, stars=5, hold=0.6),
+                    hard=dict(gap=0.205, chord=3, chord_gap=0.42, stars=9, hold=0.6)),
+        preview=(196, 228), resolve=(35, 47, 54, 59, 62, 66, 71),
+    )
+
+
+def nocturne(root):
+    seg = [(0, 23.5), (47.5, 95.5), (143.5, 222.5)]
+    at = locate(seg)
+    notes, total = splice(load(f"{root}/chopin_nocturne_op9_n2.mid"), seg)
+    right = [n for n in notes if n.track == 1]
+    left = bass_roles([n for n in notes if n.track == 2], 53)
+    top, comp, rest = skyline(right, reach=12)
+    melody = mark(top, "melody") + mark(comp, "companion")
+    mark(rest, "inner")
+    fall, home = at(193.5), at(210)
+    return dict(
+        notes=melody + left + rest, melody=melody, total=total,
+        pedal=grid(0.5, at(186.5), 1.5) + [at(186.5), at(190.5), at(201)] + grid(at(210.5), total, 1.5),
+        bpm=66, shape=[(0, 0.86), (1.5, 0.98), (22, 1), (24.5, 0.94), (27, 1.03), (43, 1), (47, 0.84), (50, 1), (68, 1), (71, 0.88), (73, 0.98),
+                       (at(168), 1.04), (at(180), 1.1), (at(185), 0.96), (at(187), 0.82), (at(192.5), 0.9), (fall, 0.95), (at(198), 1.26),
+                       (at(206), 1.3), (at(209.4), 0.92), (home, 0.86), (at(216), 0.86), (total, 0.62)],
+        breath=0.05, phrase_len=6.0,
+        dynamics=[(0, 58), (6, 62), (12, 58), (14, 68), (18, 58), (24, 62), (34, 58), (36, 72), (44, 64), (48, 60), (60, 60), (62, 74), (70, 54),
+                  (72, 56), (at(156), 60), (at(170), 72), (at(178), 84), (at(186.5), 92), (at(192), 78), (fall, 56), (at(200), 66), (at(208), 46),
+                  (home, 48), (total, 36)],
+        bar=6, offset=0.5, pulse=1.5, phrase=6, pickup=0.5,
+        levels=dict(easy=dict(gap=0.95, stars=2, glide=False), normal=dict(gap=0.44, chord=3, chord_gap=0.6, stars=4),
+                    hard=dict(gap=0.215, chord=2, chord_gap=0.42, stars=7)),
+        preview=(0, 12.4), resolve=(39, 51, 58, 63, 67, 70, 75),
+    )
+
+
 PIECES = [
     dict(id="fur-elise", make=fur_elise, title="Für Elise", work="Bagatelle in A minor, WoO 59", composer="Ludwig van Beethoven",
          short="Beethoven", year=1810, key="A minor", meter="3/8", extent="complete, without repeats",
@@ -298,4 +389,20 @@ PIECES = [
          palette=["#D9C2EE", "#EBC9D6"], motif="steps",
          source=dict(title="Sonate Opus KV 331 - Rondo Alla Turca", url="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108",
                      ref="Mutopia-2015/08/13-108", editor="Rune Zedeler and Chris Sawer", edition="IMSLP", license="Public Domain")),
+    dict(id="mountain-king", make=mountain_king, title="Mountain King", work="In the Hall of the Mountain King, Op. 46 No. 4",
+         composer="Edvard Grieg", short="Grieg", year=1874, key="B minor", meter="4/4", extent="complete, in Grieg’s own piano version",
+         palette=["#A9D6BD", "#A3AEE6"], motif="steps",
+         source=dict(title="In the Hall of the Mountain King", url="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888",
+                     ref="Mutopia-2013/12/07-1888", editor="Coyau", edition="The University Society, 1918", license="Public Domain")),
+    dict(id="entertainer", make=entertainer, title="The Entertainer", work="A ragtime two step", composer="Scott Joplin",
+         short="Joplin", year=1902, key="C major", meter="2/4", extent="without repeats or the trio",
+         palette=["#F1D6AE", "#EDBBAF"], motif="steps",
+         source=dict(title="The Entertainer", url="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263", ref="Mutopia-2016/11/25-263",
+                     editor="Chris Sawer", edition="Reproduction of the original edition, 1902", license="Public Domain")),
+    dict(id="nocturne", make=nocturne, title="Nocturne in E♭", work="Nocturne, Op. 9 No. 2", composer="Frédéric Chopin",
+         short="Chopin", year=1832, key="E♭ major", meter="12/8", extent="excerpt: bars 1–4, 9–16 and 25–34",
+         palette=["#CDBFF2", "#F0C6D9"], motif="moon",
+         source=dict(title="Nocturne, Op. 9 No. 2", url="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590",
+                     ref="Mutopia-2014/12/18-1590", editor="Renato Biolcati Rinaldi", edition="G. Schirmer, 1881",
+                     license="CC BY-SA 3.0", licenseUrl="https://creativecommons.org/licenses/by-sa/3.0/")),
 ]

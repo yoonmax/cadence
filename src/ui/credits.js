@@ -9,7 +9,7 @@ export function creditsDialog(songs) {
       h('strong', `${title}, ${composer}`),
       h('span', link('Mutopia Project', source.url), `, typeset by ${source.editor}. `,
         source.licenseUrl ? link(source.license, source.licenseUrl) : source.license, '.')))),
-    h('p.fine', 'The scores were excerpted, given tempo, dynamics and pedaling, and arranged for four keys. Song data for Moonlight Sonata is shared under CC BY-SA 2.5.'),
+    h('p.fine', 'The scores were excerpted, given tempo, dynamics and pedaling, and arranged for four keys. Song data for Moonlight Sonata is shared under CC BY-SA 2.5, and for the Nocturne under CC BY-SA 3.0.'),
     h('h3', 'piano'),
     h('p.fine', link('Salamander Grand Piano V3', 'https://archive.org/details/SalamanderGrandPianoV3'), ' by Alexander Holm, a Yamaha C5 recorded at sixteen touches. ',
       link('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'), '. Samples were tuned, trimmed and mixed; interface sounds come from its keys, pedals and strings.'),
