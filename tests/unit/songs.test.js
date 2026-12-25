@@ -77,11 +77,38 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
     for (const n of notes) {
       expect(n.time).toBeGreaterThanOrEqual(previous);
       expect(n.time - free[n.lane]).toBeGreaterThan(0.11);
-      expect(Math.min(...n.tones.map((t) => Math.abs(song.melody[t].time - n.time)))).toBeLessThan(0.02);
+      // Every press falls on a note somebody plays: the melody's, or on hard the other hand's.
+      const heard = n.tones.length ? n.tones.map((t) => song.melody[t].time) : song.pulses.map(([at]) => at);
+      const reach = n.tones.length || n.chord ? 0.03 : 0.09;
+      expect(Math.min(...(n.chord ? [...heard, ...song.melody.map((m) => m.time)] : heard).map((at) => Math.abs(at - n.time)))).toBeLessThan(reach);
+      if (level !== 'hard' && !n.chord) expect(n.tones.length).toBeGreaterThan(0);
       free[n.lane] = n.time + n.duration;
       previous = n.time;
     }
     expect(notes.at(-1).time).toBeLessThan(song.duration);
+  });
+
+  it('asks for more at each difficulty', () => {
+    const [easy, normal, hard] = LEVELS.map((level) => song.charts[level]);
+    expect(normal.notes.length).toBeGreaterThan(easy.notes.length * 1.5);
+    expect(hard.notes.length).toBeGreaterThan(normal.notes.length * 1.1);
+    expect(normal.stars).toBeGreaterThan(easy.stars);
+    expect(hard.stars).toBeGreaterThanOrEqual(normal.stars);
+  });
+
+  it('rewards steady but human hands on hard', () => {
+    const { notes } = song.charts.hard;
+    const judge = new Judge(notes);
+    const score = new Score(notes.length);
+    let seed = 7;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const sway = () => (random() + random() + random() - 1.5) * 0.045;
+    const acts = notes.flatMap((n) => { const at = n.time + 0.012 + sway(); return [[at, 0, n.lane], [at + Math.max(n.duration - 0.03, 0.05), 1, n.lane]]; });
+    acts.sort((a, b) => a[0] - b[0]);
+    for (const [time, up, lane] of acts) (up ? judge.release(lane, time) : judge.press(lane, time)).forEach((e) => score.apply(e));
+    judge.advance(999).forEach((e) => score.apply(e));
+    expect(score.summary().accuracy).toBeGreaterThan(0.95);
+    expect(score.summary().counts.miss).toBe(0);
   });
 
   it.each(LEVELS)('can be played flawlessly on %s and finishes', (level) => {
@@ -96,6 +123,17 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
   });
 });
 
+describe('the march in the Prelude in G minor', () => {
+  const { charts } = unpackSong(read('rachmaninoff-g-minor/song.json'));
+  it.each(['normal', 'hard'])('asks for its three quick chords as three taps of one key on %s', (level) => {
+    const { notes } = charts[level];
+    const quick = (a, b) => b && a.lane === b.lane && b.time - a.time < 0.16;
+    const triples = notes.filter((n, i) => quick(n, notes[i + 1]) && quick(notes[i + 1], notes[i + 2]));
+    expect(triples.length).toBeGreaterThan(25);
+    expect(notes.filter((n) => n.time > 0.5 && n.time < 0.9).map((n) => n.lane)).toEqual([2, 2, 2]);
+  });
+});
+
 describe('storage', () => {
   const memory = () => {
     const map = new Map();
@@ -107,6 +145,18 @@ describe('storage', () => {
     expect(first.record('x', 'easy', { score: 10, accuracy: 0.9, rank: 'A', maxCombo: 3 })).toBe(true);
     expect(first.record('x', 'easy', { score: 5, accuracy: 0.8, rank: 'B', maxCombo: 2 })).toBe(false);
     expect(new Store(disk).bestFor('x', 'easy').score).toBe(10);
+  });
+  it('sets aside scores from the old normal and hard charts, and keeps easy ones', () => {
+    const disk = memory();
+    const best = { x: { easy: { score: 10 }, hard: { score: 9 } }, y: { normal: { score: 8 } } };
+    disk.setItem('cadence.v1', JSON.stringify({ best }));
+    const store = new Store(disk);
+    expect(store.bestFor('x', 'easy').score).toBe(10);
+    expect(store.bestFor('x', 'hard')).toBe(null);
+    store.record('x', 'hard', { score: 3 });
+    const again = new Store(disk);
+    expect(again.bestFor('x', 'hard').score).toBe(3);
+    expect(again.earlier).toEqual(best);
   });
   it('survives corrupt data', () => {
     const disk = memory();

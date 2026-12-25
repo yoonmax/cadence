@@ -2,6 +2,7 @@
 from dataclasses import replace
 from functools import partial
 
+from chart import FULL
 from score import Note, splice
 from songs import OWN, answer, finish, grid, load, low, mark, octaves, released, sing
 
@@ -61,7 +62,7 @@ def prelude_in_c(root):
         breath=0.03, phrase_len=16.0,
         dynamics=[(0, 46), (16, 52), (32, 48), (44, 58), (60, 54), (76, 46), (88, 62), (96, 70), (112, 64), (124, 56), (132, 50), (total, 36)],
         bar=4, offset=0, pulse=1, phrase=4, pickup=0, contour=0.2,
-        levels=dict(easy=dict(gap=0.8, stars=1, glide=False), normal=dict(gap=0.4, stars=3), hard=dict(gap=0.2, stars=5)),
+        levels=dict(easy=dict(gap=0.8, glide=False), normal=dict(gap=0.2), hard=FULL),
         preview=(0, 16), resolve=(36, 48, 55, 60, 64, 67, 72),
     )
 
@@ -84,8 +85,7 @@ def maple_leaf_rag(root):
                   (144, 76), (158, 72), (160, 78), (178, 88), (total, 94)],
         bar=2, offset=0.5, pulse=0.5, phrase=8, pickup=0.5, contour=0.25,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.7, stars=3, glide=False, hold=0.8), normal=dict(gap=0.36, chord=3, chord_gap=0.5, stars=6),
-                    hard=dict(gap=0.18, chord=2, chord_gap=0.36, stars=9)),
+        levels=dict(easy=dict(gap=0.7, glide=False, hold=0.8), normal=dict(gap=0.18, chord=2, chord_gap=0.36), hard=FULL),
         preview=(0, 16), resolve=(32, 44, 51, 56, 60, 63, 68),
     )
 
@@ -114,8 +114,7 @@ def gymnopedie(root):
         breath=0.03, phrase_len=12.0,
         dynamics=[(0, 44), (12, 52), (24, 46), (36, 54), (54, 46), (66, 58), (80, 62), (92, 52), (100, 50), (120, 54), (132, 44), (total, 34)],
         bar=3, offset=0, pulse=1, phrase=12, pickup=0, contour=0.3,
-        levels=dict(easy=dict(gap=1.1, stars=1, glide=False, hold=0.9), normal=dict(gap=0.7, chord=4, stars=2, hold=0.9),
-                    hard=dict(gap=0.4, chord=3, stars=3, hold=0.9)),
+        levels=dict(easy=dict(gap=1.1, glide=False, hold=0.9), normal=dict(gap=0.4, chord=3, hold=0.9), hard=FULL),
         preview=(12, 24), resolve=(38, 45, 50, 57, 60, 65, 69),
     )
 
@@ -139,7 +138,7 @@ def fantaisie_impromptu(root):
                   (224, 82), (236, 62), (256, 52), (total, 38)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.2,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.7, stars=3, glide=False), normal=dict(gap=0.36, chord=4, stars=6), hard=dict(gap=0.18, chord=3, stars=10)),
+        levels=dict(easy=dict(gap=0.7, glide=False), normal=dict(gap=0.18, chord=3), hard=FULL),
         preview=(16, 48), resolve=(37, 49, 56, 61, 64, 68),
     )
 
@@ -160,8 +159,7 @@ def revolutionary(root):
                   (184, 78), (196, 74), (218, 92), (230, 62), (240, 76), (256, 92), (276, 80), (290, 58), (316, 44), (320, 88), (328, 98), (total, 98)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.2,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.74, stars=3, glide=False), normal=dict(gap=0.37, chord=3, chord_gap=0.5, stars=6),
-                    hard=dict(gap=0.185, chord=2, chord_gap=0.38, stars=10)),
+        levels=dict(easy=dict(gap=0.74, glide=False), normal=dict(gap=0.185, chord=2, chord_gap=0.38), hard=FULL),
         preview=(35.5, 64), resolve=(36, 43, 48, 55, 60, 64, 67),
     )
 
@@ -185,8 +183,7 @@ def prelude_in_g_minor(root):
         dynamics=[(0, 58), (8, 66), (16, 78), (20, 86), (25, 74), (26, 94), (42, 98), (52, 104), (57, 96), (58, 84), (72, 78), (80, 64), (92, 50), (song, 48),
                   (112, 62), (124, 52), (march, 88), (140, 80), (154, 90), (166, 66), (174, 50), (total - 5, 42), (total, 38)],
         bar=2, offset=0, pulse=0.5, phrase=4, pickup=0, contour=0.2,
-        levels=dict(easy=dict(gap=0.7, stars=3, glide=False), normal=dict(gap=0.36, chord=3, chord_gap=0.5, stars=6),
-                    hard=dict(gap=0.19, chord=2, chord_gap=0.38, stars=9)),
+        levels=dict(easy=dict(gap=0.7, glide=False), normal=dict(gap=0.13, chord=2, chord_gap=0.38), hard=FULL),
         preview=(0, 16), resolve=(31, 43, 50, 55, 58, 62, 67),
     )
 
@@ -210,8 +207,7 @@ def moonlight_third(root):
                   (72, 74), (88, 84), (102, 66), (124, 72), (138, 82), (164, 72), (180, 90), (194, 86), (close, 60), (end - 2, 74), (end, 82), (248, 94), (total, 104)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.2,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.72, stars=3, glide=False), normal=dict(gap=0.36, chord=4, chord_gap=0.5, stars=6),
-                    hard=dict(gap=0.18, chord=2, chord_gap=0.36, stars=10)),
+        levels=dict(easy=dict(gap=0.72, glide=False), normal=dict(gap=0.18, chord=2, chord_gap=0.36), hard=FULL),
         preview=(0, 32), resolve=(37, 49, 56, 61, 64, 68),
     )
 
@@ -232,8 +228,7 @@ def la_campanella(root):
         dynamics=[(0, 52), (12, 54), (24, 50), (36, 60), (54, 56), (60, 54), (78, 64), (84, 60), (106, 74), (storm, 86), (130, 94), (150, 98), (total, 104)],
         bar=3, offset=1.5, pulse=0.5, phrase=6, pickup=0, contour=0.12,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.7, stars=3, glide=False), normal=dict(gap=0.38, chord=4, chord_gap=0.5, stars=6),
-                    hard=dict(gap=0.19, chord=3, chord_gap=0.4, stars=10)),
+        levels=dict(easy=dict(gap=0.7, glide=False), normal=dict(gap=0.19, chord=3, chord_gap=0.4), hard=FULL),
         preview=(12, 30), resolve=(32, 44, 51, 56, 59, 63, 68),
     )
 
@@ -252,7 +247,7 @@ def flight_of_the_bumblebee(root):
         dynamics=[(0, 82), (8, 58), (12, 48), (28, 54), (44, 66), (52, 58), (76, 62), (100, 56), (116, 72), (140, 60), (160, 68), (180, 58), (194, 50), (199, 74), (total, 84)],
         bar=2, offset=0, pulse=1, phrase=4, pickup=0, contour=0.2,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.8, stars=3, glide=False), normal=dict(gap=0.42, stars=6), hard=dict(gap=0.2, chord=3, stars=10)),
+        levels=dict(easy=dict(gap=0.8, glide=False), normal=dict(gap=0.2, chord=3), hard=FULL),
         preview=(12, 44), resolve=(33, 45, 52, 57, 60, 64, 69),
     )
 
@@ -280,8 +275,7 @@ def hungarian_rhapsody(root):
                   (end, 98), (total, 106)],
         bar=2, offset=0, pulse=0.5, phrase=8, pickup=0, contour=0.2,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.8, stars=3, glide=False), normal=dict(gap=0.42, chord=3, chord_gap=0.5, stars=6),
-                    hard=dict(gap=0.2, chord=2, chord_gap=0.42, stars=9)),
+        levels=dict(easy=dict(gap=0.8, glide=False), normal=dict(gap=0.2, chord=2, chord_gap=0.42), hard=FULL),
         preview=(30, 62), resolve=(30, 42, 49, 54, 58, 61, 66),
     )
 
@@ -306,8 +300,7 @@ def auld_lang_syne(root):
         breath=0.02, phrase_len=8.0,
         dynamics=[(0, 54), (16, 62), (30, 56), (33, 66), (46, 74), (60, 58), (64, 70), (80, 82), (94, 76), (98, 86), (110, 96), (120, 88), (total, 74)],
         bar=4, offset=1, pulse=1, phrase=8, pickup=1,
-        levels=dict(easy=dict(gap=0.86, stars=1, glide=False), normal=dict(gap=0.44, chord=3, chord_gap=0.5, stars=3),
-                    hard=dict(gap=0.22, chord=2, chord_gap=0.44, stars=5)),
+        levels=dict(easy=dict(gap=0.86, glide=False), normal=dict(gap=0.22, chord=2, chord_gap=0.44), hard=FULL),
         preview=(32, 61), resolve=(31, 43, 50, 55, 59, 62, 67),
     )
 
@@ -327,8 +320,7 @@ def amazing_grace(root):
         breath=0.04, phrase_len=12.0,
         dynamics=[(0, 46), (12, 54), (24, 62), (42, 48), (second, 54), (64, 66), (80, 62), (third, 58), (100, 74), (117, 84), (132, 76), (141, 54), (total, 40)],
         bar=3, offset=0, pulse=1, phrase=12, pickup=1,
-        levels=dict(easy=dict(gap=0.95, stars=1, glide=False), normal=dict(gap=0.46, chord=4, chord_gap=0.6, stars=3),
-                    hard=dict(gap=0.24, chord=3, chord_gap=0.46, stars=5)),
+        levels=dict(easy=dict(gap=0.95, glide=False), normal=dict(gap=0.24, chord=3, chord_gap=0.46), hard=FULL),
         preview=(2, 21), resolve=(31, 43, 50, 55, 59, 62, 67),
     )
 
@@ -348,8 +340,7 @@ def swan_lake(root):
         dynamics=[(0, 46), (4, 54), (34, 50), (38, 60), (62, 74), (71, 72), (74, 92), (100, 96), (118, 88), (132, 82), (150, 92), (170, 102), (186, 98), (192, 80), (206, 64),
                   (216, 50), (total, 38)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0,
-        levels=dict(easy=dict(gap=0.9, stars=1, glide=False), normal=dict(gap=0.46, chord=3, chord_gap=0.5, stars=4),
-                    hard=dict(gap=0.24, chord=2, chord_gap=0.46, stars=6)),
+        levels=dict(easy=dict(gap=0.9, glide=False), normal=dict(gap=0.24, chord=2, chord_gap=0.46), hard=FULL),
         preview=(4, 32), resolve=(35, 47, 54, 59, 62, 66, 71),
     )
 
@@ -379,8 +370,7 @@ def liebestraum(root):
         breath=0.035, phrase_len=12.0,
         dynamics=[(0, 56), (12, 62), (30, 52), (38, 72), (62, 84), (100, 92), (124, 94), (150, 82), (168, 70), (175, 52), (196, 60), (222, 48), (240, 54), (262, 42), (total, 34)],
         bar=6, offset=1, pulse=3, phrase=6, pickup=1, contour=0.2,
-        levels=dict(easy=dict(gap=0.85, stars=2, glide=False), normal=dict(gap=0.43, chord=3, chord_gap=0.6, stars=5),
-                    hard=dict(gap=0.21, chord=3, chord_gap=0.43, stars=8)),
+        levels=dict(easy=dict(gap=0.85, glide=False), normal=dict(gap=0.21, chord=3, chord_gap=0.43), hard=FULL),
         preview=(0, 25), resolve=(32, 44, 51, 56, 60, 63, 68),
     )
 
@@ -401,8 +391,7 @@ def nocturne_c_sharp_minor(root):
         dynamics=[(0, 58), (6, 48), (8, 42), (15, 38), (17, 58), (30, 54), (40, 66), (46, 52), (49, 62), (58, 80), (66, 66), (74, 52), (coda, 52), (88, 56), (96, 46), (total, 36)],
         bar=4, offset=0, pulse=1, phrase=4, pickup=0,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.98, stars=2, glide=False), normal=dict(gap=0.49, chord=4, chord_gap=0.7, stars=4),
-                    hard=dict(gap=0.23, chord=2, chord_gap=0.49, stars=7)),
+        levels=dict(easy=dict(gap=0.98, glide=False), normal=dict(gap=0.23, chord=2, chord_gap=0.49), hard=FULL),
         preview=(16, 32), resolve=(37, 49, 56, 61, 64, 68),
     )
 
@@ -424,8 +413,7 @@ def blue_danube(root):
         dynamics=[(0, 52), (40, 60), (70, 78), (92, 72), (96, 60), (140, 70), (second, 72), (188, 82), (third, 58), (238, 60), (246, 76), (284, 82), (coda, 66), (320, 78), (348, 94), (total, 100)],
         bar=3, offset=0, pulse=1, phrase=12, pickup=1, contour=0.25,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.68, stars=2, glide=False), normal=dict(gap=0.34, chord=3, chord_gap=0.5, stars=4),
-                    hard=dict(gap=0.17, chord=2, chord_gap=0.34, stars=7)),
+        levels=dict(easy=dict(gap=0.68, glide=False), normal=dict(gap=0.17, chord=2, chord_gap=0.34), hard=FULL),
         preview=(0, 48), resolve=(38, 50, 57, 62, 66, 69, 74),
     )
 
@@ -495,8 +483,7 @@ def korobeiniki(root):
         breath=0.006, phrase_len=8.0,
         dynamics=[(0, 52), (30, 58), (33, 60), (62, 68), (65, 70), (94, 76), (97, 84), (126, 84), (130, 90), (total, 104)],
         bar=2, offset=0, pulse=1, phrase=8, pickup=0, contour=0.25,
-        levels=dict(easy=dict(gap=0.74, stars=2, glide=False), normal=dict(gap=0.38, chord=3, chord_gap=0.48, stars=4),
-                    hard=dict(gap=0.17, chord=3, chord_gap=0.34, stars=7)),
+        levels=dict(easy=dict(gap=0.74, glide=False), normal=dict(gap=0.17, chord=3, chord_gap=0.34), hard=FULL),
         preview=(64, 96), resolve=(31, 43, 50, 55, 58, 62, 67),
     )
 
@@ -527,8 +514,7 @@ def lacrimosa(root):
         dynamics=[(0, 48), (12, 54), (24, 56), (36, 74), (44, 92), (48, 74), (72, 84), (83, 68), (84, 52), (108, 56), (118, 52), (126, 80), (138, 88), (150, 94), (164, 82), (172, 72),
                   (174, 84), (total, 60)],
         bar=6, offset=0, pulse=1.5, phrase=6, pickup=0,
-        levels=dict(easy=dict(gap=0.8, stars=2, glide=False), normal=dict(gap=0.4, chord=3, chord_gap=0.7, stars=4),
-                    hard=dict(gap=0.24, chord=2, chord_gap=0.36, stars=6)),
+        levels=dict(easy=dict(gap=0.8, glide=False), normal=dict(gap=0.24, chord=2, chord_gap=0.36), hard=FULL),
         preview=(12, 30), resolve=(38, 45, 50, 57, 62, 65, 69),
     )
 
@@ -562,7 +548,7 @@ def summer(root):
         dynamics=[(0, 88), (12, 78), (27, 72), (48, 88), (60, 70), (84, 82), (92, 90), (111, 84), (118, 72), (129, 88), (150, 70), (166, 62), (178, 82), (200, 90), (216, 78), (232, 88), (total, 102)],
         bar=3, offset=0, pulse=1, phrase=6, pickup=0, contour=0.15,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.72, stars=3, glide=False), normal=dict(gap=0.39, chord=4, stars=6), hard=dict(gap=0.195, chord=3, stars=9)),
+        levels=dict(easy=dict(gap=0.72, glide=False), normal=dict(gap=0.195, chord=3), hard=FULL),
         preview=(27, 57), resolve=(31, 43, 50, 55, 58, 62, 67),
     )
 
@@ -581,7 +567,7 @@ def winter(root):
         dynamics=[(0, 46), (12, 56), (28, 66), (44, 78), (52, 72), (56, 80), (72, 70), (76, 88), (100, 90), (104, 64), (112, 86), (136, 98), (total, 94)],
         bar=4, offset=0, pulse=0.5, phrase=4, pickup=0, contour=0.15,
         alternate=0.3,
-        levels=dict(easy=dict(gap=0.78, stars=2, glide=False), normal=dict(gap=0.39, chord=4, stars=5), hard=dict(gap=0.19, chord=3, stars=9)),
+        levels=dict(easy=dict(gap=0.78, glide=False), normal=dict(gap=0.19, chord=3), hard=FULL),
         preview=(76, 92), resolve=(29, 41, 48, 53, 56, 60, 65),
     )
 

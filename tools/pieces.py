@@ -1,6 +1,7 @@
 """Musical decisions for each piece: passages, voices, tempo, dynamics, pedal and chart feel."""
 from dataclasses import replace
 
+from chart import FULL
 from score import load, skyline, splice
 import classics
 from songs import SONGS
@@ -68,8 +69,7 @@ def fur_elise(root):
                   (back - 4, 70), (back, 46), (storm - 6, 52), (storm, 68), (storm + 8, 82), (storm + 13, 66), (storm + 20, 84),
                   (run - 2, 72), (run, 48), (run + 3, 70), (last, 44), (last + 8, 48), (total - 9, 54), (total, 34)],
         bar=1.5, offset=0.5, pulse=0.5, phrase=3.0, pickup=0.5,
-        levels=dict(easy=dict(gap=0.74, stars=2, glide=False), normal=dict(gap=0.36, chord=4, stars=4),
-                    hard=dict(gap=0.185, chord=2, chord_gap=0.36, stars=7)),
+        levels=dict(easy=dict(gap=0.74, glide=False), normal=dict(gap=0.185, chord=2, chord_gap=0.36), hard=FULL),
         preview=(0, 11), resolve=(45, 57, 64, 69, 76),
     )
 
@@ -121,8 +121,7 @@ def ode(root):
         dynamics=[(0, 56), (15, 60), (16, 54), (32, 64), (44, 72), (48, 66), (62, 56), (64, 74), (80, 78), (96, 74), (110, 90),
                   (112, 88), (124, 92), (128, 84)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0,
-        levels=dict(easy=dict(gap=1.05, stars=1, glide=False), normal=dict(gap=0.52, chord=4, chord_gap=0.5, stars=3),
-                    hard=dict(gap=0.26, chord=2, chord_gap=0.5, stars=5)),
+        levels=dict(easy=dict(gap=1.05, glide=False), normal=dict(gap=0.26, chord=2, chord_gap=0.5), hard=FULL),
         preview=(64, 80), resolve=(43, 55, 62, 67, 74),
     )
 
@@ -152,8 +151,7 @@ def rondo(root):
                   (112, 82), (127, 80), (128, 52), (143, 56), (145, 62), (160, 50), (165, 58), (167, 72), (169, 56), (176, 82),
                   (191, 86), (192, 84), (215, 82), (219, 62), (231, 70), (232, 86), (244, 88), (251, 96), (255, 98)],
         bar=2, offset=1, pulse=1, phrase=4, pickup=1,
-        levels=dict(easy=dict(gap=0.92, stars=3, glide=False, hold=0.8), normal=dict(gap=0.42, chord=4, chord_gap=0.46, stars=5),
-                    hard=dict(gap=0.225, chord=3, chord_gap=0.46, stars=9)),
+        levels=dict(easy=dict(gap=0.92, glide=False, hold=0.8), normal=dict(gap=0.225, chord=3, chord_gap=0.46), hard=FULL),
         preview=(48, 64), resolve=(45, 57, 64, 69, 73, 76),
     )
 
@@ -190,8 +188,7 @@ def clair(root):
         dynamics=[(0, 51), (10, 55), (20, 58), (32, 51), (36, 51), (46, 59), (56, 63), (62, 52), (64, 52), (72, 58), (81, 60), (98, 78),
                   (104, 76), (112, 60), (117, 47), (128, 50), (135, 51), (total, 42)],
         bar=4.5, offset=0, pulse=1.5, phrase=4.5, pickup=0,
-        levels=dict(easy=dict(gap=0.95, stars=2, glide=False), normal=dict(gap=0.43, chord=3, chord_gap=0.6, stars=4),
-                    hard=dict(gap=0.215, chord=2, chord_gap=0.42, stars=6)),
+        levels=dict(easy=dict(gap=0.95, glide=False), normal=dict(gap=0.215, chord=2, chord_gap=0.42), hard=FULL),
         preview=(0, 15), resolve=(37, 49, 56, 65, 68, 77),
     )
 
@@ -230,8 +227,7 @@ def moonlight(root):
         dynamics=[(0, 48), (12, 52), (18, 50), (at(176), 54), (at(192), 64), (at(200), 58), (at(206), 66), (at(218), 58), (at(230), 64),
                   (at(236), 52), (at(247), 58), (at(251), 48), (at(262), 46), (total, 34)],
         bar=4, offset=0, pulse=1, phrase=4, pickup=0, contour=0.25,
-        levels=dict(easy=dict(gap=1.0, stars=1, glide=False, hold=0.9), normal=dict(gap=0.5, chord=4, stars=3),
-                    hard=dict(gap=0.24, chord=3, stars=5)),
+        levels=dict(easy=dict(gap=1.0, glide=False, hold=0.9), normal=dict(gap=0.24, chord=3), hard=FULL),
         preview=(14, 26), resolve=(37, 49, 56, 61, 64, 68),
     )
 
@@ -261,8 +257,7 @@ def canon(root):
         breath=0.02, phrase_len=8.0,
         dynamics=[(0, 48), (8, 54), (24, 60), (40, 66), (56, 68), (64, 62), (72, 72), (80, 78), (92, 82), (96, 70), (total, 60)],
         bar=4, offset=0, pulse=1, phrase=4, pickup=0,
-        levels=dict(easy=dict(gap=0.93, stars=1, glide=False, hold=0.9), normal=dict(gap=0.46, chord=4, stars=4, hold=0.9),
-                    hard=dict(gap=0.225, chord=2, stars=6, hold=0.9)),
+        levels=dict(easy=dict(gap=0.93, glide=False, hold=0.9), normal=dict(gap=0.225, chord=2, hold=0.9), hard=FULL),
         preview=(76, 88), resolve=(38, 50, 57, 62, 66, 69, 74),
     )
 
@@ -291,8 +286,7 @@ def entertainer(root):
         dynamics=[(0, 74), (6, 78), (8, 56), (12.5, 60), (13, 74), (16, 60), (22, 72), (24, 58), (30, 72), (39, 74), (40, 66), (56, 70), (66, 80),
                   (72, 58), (78, 76), (88, 60), (94, 76), (103, 80), (104, 72), (110, 80), (116, 88), (120, 74), (130, 88), (total, 94)],
         bar=2, offset=0, pulse=1, phrase=8, pickup=0.75, contour=0.25,
-        levels=dict(easy=dict(gap=0.72, stars=2, glide=False, hold=0.8), normal=dict(gap=0.36, chord=3, chord_gap=0.5, stars=5),
-                    hard=dict(gap=0.18, chord=2, chord_gap=0.36, stars=8)),
+        levels=dict(easy=dict(gap=0.72, glide=False, hold=0.8), normal=dict(gap=0.18, chord=2, chord_gap=0.36), hard=FULL),
         preview=(7.25, 24), resolve=(36, 48, 55, 60, 64, 67, 72),
     )
 
@@ -325,8 +319,7 @@ def mountain_king(root):
         dynamics=[(0, 58), (4, 50), (66, 54), (68, 50), (98, 56), (100, 62), (130, 68), (162, 76), (180, 82), (196, 92), (258, 98), (290, 102),
                   (292, 104), (299, 88), (303, 92), (308, 104), (320, 94), (339, 108), (342, 62), (347, 96), (total, 112)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.15,
-        levels=dict(easy=dict(gap=0.84, stars=2, glide=False, hold=0.8), normal=dict(gap=0.42, chord=3, chord_gap=0.42, stars=5, hold=0.6),
-                    hard=dict(gap=0.205, chord=3, chord_gap=0.42, stars=9, hold=0.6)),
+        levels=dict(easy=dict(gap=0.84, glide=False, hold=0.8), normal=dict(gap=0.205, chord=3, chord_gap=0.42, hold=0.6), hard=FULL),
         preview=(196, 228), resolve=(35, 47, 54, 59, 62, 66, 71),
     )
 
@@ -352,8 +345,7 @@ def nocturne(root):
                   (72, 56), (at(156), 60), (at(170), 72), (at(178), 84), (at(186.5), 92), (at(192), 78), (fall, 56), (at(200), 66), (at(208), 46),
                   (home, 48), (total, 36)],
         bar=6, offset=0.5, pulse=1.5, phrase=6, pickup=0.5,
-        levels=dict(easy=dict(gap=0.95, stars=2, glide=False), normal=dict(gap=0.44, chord=3, chord_gap=0.6, stars=4),
-                    hard=dict(gap=0.215, chord=2, chord_gap=0.42, stars=7)),
+        levels=dict(easy=dict(gap=0.95, glide=False), normal=dict(gap=0.215, chord=2, chord_gap=0.42), hard=FULL),
         preview=(0, 12.4), resolve=(39, 51, 58, 63, 67, 70, 75),
     )
 

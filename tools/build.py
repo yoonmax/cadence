@@ -1,6 +1,7 @@
 """Build every playable song: performance, stems, sample banks, charts and previews.
 
     python tools/build.py --scores DIR --piano DIR [--qa DIR] [song ids...]
+    python tools/build.py --scores DIR --charts [song ids...]     new charts, same audio
 """
 import argparse
 import json
@@ -101,9 +102,9 @@ def count_pulse(piece):
     return round(beat * (2 if beat < 0.75 else 1), 4)
 
 
-def build(meta, args):
+def performance(meta, args):
+    """The piece as it is played: timed, shaped and pedalled, split into melody and the rest."""
     piece = meta["make"](args.scores)
-    piano = Piano(args.piano)
     notes, line = piece["notes"], piece["melody"]
     tempo = perform.Tempo(piece["bpm"], piece["total"], piece["shape"], piece["breath"], piece["phrase_len"], piece["offset"])
     perform.shape_velocity(notes, piece["dynamics"], piece["bar"], piece["offset"], piece["pulse"], contour=piece.get("contour", 0.35))
@@ -111,6 +112,37 @@ def build(meta, args):
     line.sort(key=lambda n: (round(n.beat, 3), n.midi))
     mine = {id(n) for n in line}
     others = sorted((n for n in notes if id(n) not in mine), key=lambda n: n.t)
+    return piece, tempo, notes, line, others
+
+
+def write_charts(piece, line, others):
+    charts = {}
+    for level in piece["levels"]:
+        made = chart.author(line, others, piece, level)
+        chart.check(made, len(line))
+        charts[level] = dict(stars=chart.rate(made), notes=[[round(r[0], 4), r[1], r[2], round(r[3], 3), r[4], r[5], r[6]] for r in made])
+    return charts
+
+
+def describe(charts):
+    return {k: f"{len(v['notes'])}n/{len(v['notes']) / (v['notes'][-1][0] - v['notes'][0][0]):.1f}ps {v['stars']}* holds{sum(r[2] for r in v['notes'])} chords{max(r[5] for r in v['notes'])} glides{max(r[6] for r in v['notes'])}" for k, v in charts.items()}
+
+
+def rechart(meta, args):
+    piece, _, _, line, others = performance(meta, args)
+    path = f"{OUT}/{meta['id']}/song.json"
+    with open(path) as f:
+        data = json.load(f)
+    assert [[round(n.t, 4), n.midi] for n in line] == [[r[0], r[2]] for r in data["melody"]], f"{meta['id']}: the audio needs building again"
+    data["charts"] = write_charts(piece, line, others)
+    with open(path, "w") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    return {k: v["stars"] for k, v in data["charts"].items()}, f"{meta['id']}: {describe(data['charts'])}"
+
+
+def build(meta, args):
+    piece, tempo, notes, line, others = performance(meta, args)
+    piano = Piano(args.piano)
 
     last = max(n.t for n in notes)
     length = last + 6.5
@@ -151,11 +183,7 @@ def build(meta, args):
         k = order[n.key]
         level = 10 ** (level_db(n.vel) / 20) * peaks[k] / 0.6 * gain
         rows.append([round(n.t, 4), round(min(n.ring - n.t, RING_CAP), 3), n.midi, round(n.vel), k, round(level, 4)])
-    charts = {}
-    for level, rules in piece["levels"].items():
-        made = chart.author(line, piece, level)
-        chart.check(made, len(line))
-        charts[level] = dict(stars=rules["stars"], notes=[[round(r[0], 4), r[1], r[2], round(r[3], 3), r[4], r[5], r[6]] for r in made])
+    charts = write_charts(piece, line, others)
     beats, b = [], piece["offset"] % piece["pulse"]
     while b <= piece["total"] + 1e-6:
         beats.append([round(tempo(b), 3), 1 if abs(((b - piece["offset"]) / piece["bar"] + 0.001) % 1) < 0.01 else 0])
@@ -177,7 +205,7 @@ countPulse=count_pulse(piece),
         melody=rows, charts=charts, beats=beats, pulses=pulses, phrases=phrases)
     with open(f"{folder}/song.json", "w") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    stats = {k: f"{len(v['notes'])}n/{len(v['notes']) / (last - rows[0][0]):.1f}ps holds{sum(r[2] for r in v['notes'])} chords{max([r[5] for r in v['notes']])} glides{max(r[6] for r in v['notes'])}" for k, v in charts.items()}
+    stats = describe(charts)
     sizes = {f: os.path.getsize(f"{folder}/{f}") // 1024 for f in ("backing.mp3", "melody.mp3", "preview.mp3", "song.json")}
     summary = {k: info[k] for k in ("id", "title", "work", "composer", "short", "year", "key", "meter", "extent", "palette", "motif", "shelf", "source")}
     summary["duration"] = data["duration"]
@@ -249,28 +277,41 @@ def interface(args):
     return spans
 
 
+def save_index(path, songs):
+    with open(path, "w") as f:
+        json.dump(dict(songs=[songs[p["id"]] for p in PIECES if p["id"] in songs]), f, ensure_ascii=False, separators=(",", ":"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scores", required=True)
-    ap.add_argument("--piano", required=True)
+    ap.add_argument("--piano")
     ap.add_argument("--qa")
+    ap.add_argument("--charts", action="store_true")
     ap.add_argument("songs", nargs="*")
     args = ap.parse_args()
+    todo = [p for p in PIECES if not args.songs or p["id"] in args.songs]
+    index = f"{OUT}/library.json"
+    old = {s["id"]: s for s in json.load(open(index))["songs"]} if os.path.exists(index) else {}
+    if args.charts:
+        for p in todo:
+            old[p["id"]]["stars"], report = rechart(p, args)
+            print(report)
+        save_index(index, old)
+        return
+    if not args.piano:
+        ap.error("--piano is needed to build audio")
     if not args.songs or "interface" in args.songs:
         print("interface", interface(args))
     if args.songs == ["interface"]:
         return
-    todo = [p for p in PIECES if not args.songs or p["id"] in args.songs]
     with ProcessPoolExecutor(3) as pool:
         jobs = {p["id"]: pool.submit(build, p, args) for p in todo}
         done = {k: j.result() for k, j in jobs.items()}
     for _, report in done.values():
         print(report)
-    index = f"{OUT}/library.json"
-    old = {s["id"]: s for s in json.load(open(index))["songs"]} if os.path.exists(index) else {}
     old.update({k: v[0] for k, v in done.items()})
-    with open(index, "w") as f:
-        json.dump(dict(songs=[old[p["id"]] for p in PIECES if p["id"] in old]), f, ensure_ascii=False, separators=(",", ":"))
+    save_index(index, old)
 
 
 if __name__ == "__main__":

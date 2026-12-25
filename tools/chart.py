@@ -2,12 +2,24 @@
 
 Every melody note belongs to exactly one chart note, so the whole tune is in the
 player's hands at every difficulty: easier charts simply gather more of the line
-under each press.
+under each press. Hard also asks for the rhythm of the other hand, whose notes sound
+from the backing, so its presses can be ones that carry no melody note of their own.
 """
 import bisect
 from dataclasses import dataclass, field
 
 from perform import metric
+
+
+CLEAR = 0.12         # nearest the other hand may come to a melody note, in seconds
+STREAM = 0.118       # notes closer than this make a stream that tires the hands
+LONG_STREAM = 12
+ONE_FINGER = 0.125   # quickest repeat one finger can be asked for
+FEW = 4              # longest quick repeat left on one key
+
+# Hard is the same for every piece: each onset either hand plays, as fast as it is written.
+FULL = dict(gap=0.095, chord=2, chord_gap=0.3, full=True)
+QUICK_CHORDS = {3: 0.24, 4: 0.18}   # with less room, both hands meet only on a beat or a bar line
 
 
 @dataclass
@@ -22,6 +34,7 @@ class Head:
     dur: float = 0.0
     partner: int = -1
     glide: int = 0
+    under: list = field(default_factory=list)
     members: list = field(default_factory=list)
 
 
@@ -45,6 +58,57 @@ def onset_groups(line, piece):
             score = 0.05
         heads.append(Head(first.beat, lead.t, ids, score, lead.midi))
     return heads
+
+
+def add_other_hand(heads, others, piece):
+    """Offer the accompaniment's own onsets, wherever they fall clear of the melody's."""
+    groups = []
+    for n in sorted(others, key=lambda n: n.beat):
+        if groups and n.t - groups[-1][0].t < 0.06:
+            groups[-1].append(n)
+        else:
+            groups.append([n])
+    at = [h.t for h in heads]
+    extra = []
+    for group in groups:
+        first = group[0]
+        i = bisect.bisect_left(at, first.t)
+        near = min(heads[max(0, i - 1): i + 1], key=lambda h: abs(h.t - first.t))
+        away = abs(near.t - first.t)
+        if away < 0.03:
+            near.under += [n.midi for n in group]
+        elif away >= CLEAR and first.t > at[0]:
+            line = heads[i - 1].pitch
+            top = max(n.midi for n in group)
+            weight = 0.05 if max(n.dur for n in group) < 0.12 else 0.6 * metric(first.beat, piece["bar"], piece["offset"], piece["pulse"])
+            # Kept within reach of the tune, so a distant bass does not flatten its contour.
+            extra.append(Head(first.beat, first.t, [], weight, min(max(top, line - 9), line + 9)))
+    return sorted(heads + extra, key=lambda h: h.t)
+
+
+def let_breathe(onsets, chosen, piece):
+    """In long streams too fast to sustain, every second pulse keeps only alternate notes."""
+    kept, run = [], []
+
+    def close():
+        if len(run) < LONG_STREAM:
+            kept.extend(run)
+            return
+        cell, place = None, 0
+        for i in run:
+            pulse = int((onsets[i].beat - piece["offset"] + 1e-3) // piece["pulse"])
+            place = place + 1 if pulse == cell else 0
+            cell = pulse
+            if pulse % 2 == 0 or place % 2 == 0:
+                kept.append(i)
+
+    for i in chosen:
+        if run and onsets[i].t - onsets[run[-1]].t >= STREAM:
+            close()
+            run = []
+        run.append(i)
+    close()
+    return kept
 
 
 def pick(heads, gap, seconds_per_beat):
@@ -80,7 +144,7 @@ def lane_path(heads, before, rank):
         want = (1 if abs(dp) <= 4 else 2 if abs(dp) <= 9 else 3) * (1 if dp > 0 else -1)
         cost = abs(d - want)
         if d == 0:
-            cost += 2.6 + (3.0 if dt < 0.25 else 0)
+            cost += 2.6 + (3.0 if dt < 0.25 else 0) + (6.0 if dt < 0.18 else 0)
         elif (d > 0) != (dp > 0):
             cost = 2.7 + (0.8 if dt < 0.3 else 0) + (0.0 if abs(d) >= 2 else 0.5)
             if dt > 0.9:
@@ -142,6 +206,13 @@ def assign_lanes(heads, piece):
         before = group[-1]
 
 
+def stay_on_key(heads):
+    """A quickly repeated note is one finger tapping, even across the start of a phrase."""
+    for p, h in zip(heads, heads[1:]):
+        if h.pitch == p.pitch and h.t - p.t < 0.2 and p.kind == h.kind == "tap" and not p.dur and bool(p.notes) == bool(h.notes):
+            h.lane = p.lane
+
+
 def share_repeats(heads, quick):
     """Split long runs of quick presses on one key between two neighbouring keys."""
     run = []
@@ -162,38 +233,74 @@ def share_repeats(heads, quick):
     split()
 
 
-def author(line, piece, level):
-    """line: performed melody notes in order. Returns chart rows for one difficulty."""
+def spare_fingers(heads):
+    """Short quick repeats stay on their key; longer or faster ones trill with a neighbour."""
+    run = []
+
+    def split():
+        if len(run) > FEW:
+            side = 1 if run[0].lane < 2 else -1
+            for h in run[1::2]:
+                h.lane += side
+
+    for h in heads:
+        plain = h.kind == "tap" and not h.dur
+        if not (run and plain and h.lane == run[-1].lane and h.t - run[-1].t < 0.18):
+            split()
+            run = []
+        if plain:
+            run.append(h)
+    split()
+    for p, h, n in zip(heads, heads[1:], heads[2:] + [None]):
+        if h.lane == p.lane and h.t - p.t < ONE_FINGER:
+            soon = n.lane if n and n.t - h.t < ONE_FINGER else -1
+            h.lane = min((x for x in range(4) if x != p.lane), key=lambda x: (x == soon, abs(x - h.lane)))
+
+
+def author(line, others, piece, level):
+    """line, others: performed melody and accompaniment. Returns chart rows for one difficulty."""
     rules = piece["levels"][level]
+    full = rules.get("full")
     spb = 60 / piece["bpm"]
     onsets = onset_groups(line, piece)
+    if full:
+        onsets = add_other_hand(onsets, others, piece)
     chosen = pick(onsets, rules["gap"], spb)
     if chosen[0] != 0:
         chosen = [0] + [c for c in chosen if (onsets[c].beat - onsets[0].beat) * spb >= rules["gap"] * 0.97]
+    if full:
+        chosen = let_breathe(onsets, chosen, piece)
     heads = []
     for a, i in enumerate(chosen):
         stop = chosen[a + 1] if a + 1 < len(chosen) else len(onsets)
         h = onsets[i]
-        h.members = [k for g in onsets[i:stop] for k in g.notes]
+        # Melody notes too quick for a press of their own follow the last one that was pressed.
+        carrier = h if h.notes else next(p for p in reversed(heads) if p.notes)
+        carrier.members += [k for g in onsets[i:stop] for k in g.notes]
         h.kind, h.dur, h.partner, h.glide = "tap", 0.0, -1, 0
         heads.append(h)
 
     for i, h in enumerate(heads):
         nxt = heads[i + 1].t if i + 1 < len(heads) else h.t + 60
-        lead = max((line[k] for k in h.notes), key=lambda n: n.dur)
+        lead = max((line[k] for k in h.notes), key=lambda n: n.dur, default=None)
         follow = len(h.members) > len(h.notes)
-        end = min(lead.end, nxt - 0.2)
+        end = min(lead.end, nxt - 0.2) if lead else h.t
         if not follow and end - h.t >= rules.get("hold", 0.7):
             h.dur = min(end - h.t, rules.get("hold_max", 4.0))
         gap = min(nxt - h.t, h.t - heads[i - 1].t if i else 9)
-        rich = len({line[k].midi for k in h.notes}) > 1
+        rich = lead and len({line[k].midi for k in h.notes} | set(h.under if full else [])) > 1
         floor = metric(h.beat, piece["bar"], piece["offset"], piece["pulse"])
-        if rules.get("chord") and rich and gap >= rules.get("chord_gap", 0.4) and floor >= rules["chord"]:
+        room = rules.get("chord_gap", 0.4)
+        if full:
+            room = min(room, QUICK_CHORDS.get(floor, room))
+        if rules.get("chord") and rich and gap >= room and floor >= rules["chord"]:
             h.kind = "chord"
 
     assign_lanes(heads, piece)
-    if piece.get("alternate"):
+    stay_on_key(heads)
+    if piece.get("alternate") and not full:
         share_repeats(heads, piece["alternate"])
+    spare_fingers(heads)
 
     run, tag = [heads[0]], 0
 
@@ -223,7 +330,7 @@ def author(line, piece, level):
         if h.kind == "chord":
             chord += 1
             tones = sorted({line[k].midi for k in h.notes})
-            wide = tones[-1] - tones[0] >= 7 and h.lane >= 2
+            wide = tones[-1] - min(tones + (h.under if full else [])) >= 7 and h.lane >= 2
             low = h.lane - (2 if wide else 1)
             split = tones[-1]
             upper = [k for k in h.members if k not in h.notes or line[k].midi == split]
@@ -233,6 +340,14 @@ def author(line, piece, level):
         else:
             rows.append([h.t, h.lane, kind, h.dur, h.members, 0, h.glide])
     return rows
+
+
+def rate(rows):
+    """Stars out of ten, from how many presses a second a chart asks for, overall and at its busiest."""
+    at = [r[0] for r in rows]
+    busiest = max(bisect.bisect_left(at, t + 5) - i for i, t in enumerate(at)) / 5
+    overall = len(at) / max(at[-1] - at[0], 1)
+    return min(10, max(1, round(2.1 * ((overall + busiest) / 2) ** 0.75)))
 
 
 def check(rows, count):

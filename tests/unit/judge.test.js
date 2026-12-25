@@ -62,6 +62,23 @@ describe('claiming notes', () => {
   });
 });
 
+describe('three quick taps on one key', () => {
+  const triple = () => new Judge([note(1, 2), note(1.14, 2), note(1.28, 2)]);
+  it('keeps the last two when the first is missed', () => {
+    const judge = triple();
+    const events = [1.15, 1.27].flatMap((t) => judge.press(2, t));
+    expect(only(events, 'hit').map((e) => [e.index, e.grade])).toEqual([[1, 'perfect'], [2, 'perfect']]);
+    expect(only(events, 'miss').map((e) => e.index)).toEqual([0]);
+  });
+  it('credits all three to hands that run 60 ms late or early', () => {
+    for (const lean of [0.06, -0.06]) {
+      const judge = triple();
+      const hits = [1, 1.14, 1.28].flatMap((t) => only(judge.press(2, t + lean), 'hit'));
+      expect(hits.map((e) => [e.index, e.grade])).toEqual([[0, 'great'], [1, 'great'], [2, 'great']]);
+    }
+  });
+});
+
 describe('chords', () => {
   it('judges each key of a chord on its own', () => {
     const judge = new Judge([note(1, 0, 0, { chord: 1 }), note(1, 3, 0, { chord: 1 })]);

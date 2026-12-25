@@ -1,6 +1,7 @@
 """Arrangements of popular songs whose words and music are out of copyright in the United States."""
 from dataclasses import replace
 
+from chart import FULL
 import score
 from score import skyline, splice
 
@@ -98,8 +99,7 @@ def i_got_rhythm(root):
         breath=0.008, phrase_len=16.0,
         dynamics=[(0, 72), (4, 62), (34, 68), (36, 72), (64, 76), (68, 68), (100, 82), (106, 84), (108, 78), (140, 74), (168, 84), (172, 80), (200, 94), (total, 98)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.2,
-        levels=dict(easy=dict(gap=0.72, stars=2, glide=False), normal=dict(gap=0.4, chord=3, chord_gap=0.5, stars=4),
-                    hard=dict(gap=0.17, chord=2, chord_gap=0.34, stars=7)),
+        levels=dict(easy=dict(gap=0.72, glide=False), normal=dict(gap=0.17, chord=2, chord_gap=0.34), hard=FULL),
         preview=(4, 36), resolve=(34, 46, 53, 58, 62, 65, 70),
     )
 
@@ -140,8 +140,7 @@ def mack_the_knife(root):
         breath=0.01, phrase_len=16.0,
         dynamics=[(0, 58), (30, 64), (62, 58), (64, 66), (96, 74), (126, 66), (128, 72), (160, 82), (190, 76), (192, 86), (224, 98), (total - 8, 92), (total, 84)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.25,
-        levels=dict(easy=dict(gap=0.84, stars=1, glide=False), normal=dict(gap=0.42, chord=3, chord_gap=0.5, stars=4),
-                    hard=dict(gap=0.17, chord=2, chord_gap=0.34, stars=6)),
+        levels=dict(easy=dict(gap=0.84, glide=False), normal=dict(gap=0.17, chord=2, chord_gap=0.34), hard=FULL),
         preview=(64, 96), resolve=(38, 50, 57, 62, 66, 69, 74),
     )
 
@@ -161,8 +160,7 @@ def stardust(root):
         dynamics=[(0, 50), (4, 58), (12, 66), (20, 60), (28, 66), (36, 58), (48, 68), (60, 62), (66, 52), (72, 62), (80, 72), (92, 64), (104, 58), (112, 74),
                   (120, 66), (total, 44)],
         bar=4, offset=0, pulse=1, phrase=4, pickup=1.5,
-        levels=dict(easy=dict(gap=0.9, stars=2, glide=False), normal=dict(gap=0.45, chord=3, chord_gap=0.6, stars=4),
-                    hard=dict(gap=0.2, chord=2, chord_gap=0.42, stars=6)),
+        levels=dict(easy=dict(gap=0.9, glide=False), normal=dict(gap=0.2, chord=2, chord_gap=0.42), hard=FULL),
         preview=(2.5, 20), resolve=(36, 48, 55, 59, 64, 67, 74),
     )
 
@@ -183,8 +181,7 @@ def aint_she_sweet(root):
         breath=0.01, phrase_len=16.0,
         dynamics=[(0, 64), (30, 70), (32, 60), (60, 72), (64, 78), (94, 72), (96, 66), (126, 78), (128, 84), (158, 80), (160, 74), (180, 90), (total, 88)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.2,
-        levels=dict(easy=dict(gap=0.76, stars=1, glide=False), normal=dict(gap=0.38, chord=3, chord_gap=0.5, stars=3),
-                    hard=dict(gap=0.18, chord=2, chord_gap=0.36, stars=6)),
+        levels=dict(easy=dict(gap=0.76, glide=False), normal=dict(gap=0.18, chord=2, chord_gap=0.36), hard=FULL),
         preview=(0, 30), resolve=(36, 48, 55, 60, 64, 69, 72),
     )
 
@@ -205,8 +202,7 @@ def carol_of_the_bells(root):
         dynamics=[(0, 42), (24, 50), (47, 58), (60, 72), (72, 74), (84, 60), (95, 48), (96, 56), (at(262), 64), (at(264), 76), (at(298), 84), (at(300), 66),
                   (at(336), 84), (at(360), 78), (at(383), 96), (at(408), 100), (at(431), 90), (at(432), 78), (at(455), 92), (at(456), 70), (at(480), 52), (total, 36)],
         bar=3, offset=0, pulse=1, phrase=6, pickup=0, contour=0.2,
-        levels=dict(easy=dict(gap=0.62, stars=2, glide=False), normal=dict(gap=0.33, chord=4, chord_gap=0.5, stars=5),
-                    hard=dict(gap=0.165, chord=3, chord_gap=0.33, stars=9)),
+        levels=dict(easy=dict(gap=0.62, glide=False), normal=dict(gap=0.165, chord=3, chord_gap=0.33), hard=FULL),
         preview=(48, 84), resolve=(31, 43, 50, 55, 58, 62, 67),
     )
 
@@ -225,8 +221,7 @@ def danny_boy(root):
         dynamics=[(0, 46), (at(5), 56), (at(9), 50), (at(20), 60), (at(33), 50), (at(43), 66), (at(50), 60), (at(60), 78), (at(66), 60), (at(74), 48), (at(80), 54),
                   (at(92), 72), (at(99), 82), (at(101), 90), (at(107), 66), (at(112), 58), (total, 42)],
         bar=4, offset=1, pulse=1, phrase=4, pickup=0.5,
-        levels=dict(easy=dict(gap=0.92, stars=1, glide=False), normal=dict(gap=0.42, chord=3, chord_gap=0.6, stars=3),
-                    hard=dict(gap=0.2, chord=2, chord_gap=0.4, stars=5)),
+        levels=dict(easy=dict(gap=0.92, glide=False), normal=dict(gap=0.2, chord=2, chord_gap=0.4), hard=FULL),
         preview=(0.5, 17.4), resolve=(41, 53, 60, 65, 69, 72, 77),
     )
 
@@ -249,8 +244,7 @@ def bella_ciao(root):
         breath=0.012, phrase_len=16.0,
         dynamics=[(0, 56), (16, 64), (30, 58), (34, 66), (48, 78), (60, 68), (64, 72), (80, 84), (92, 70), (98, 82), (114, 98), (126, 88), (132, 88), (148, 102), (total, 92)],
         bar=4, offset=2, pulse=1, phrase=8, pickup=1.5, contour=0.25,
-        levels=dict(easy=dict(gap=0.8, stars=2, glide=False), normal=dict(gap=0.4, chord=3, chord_gap=0.5, stars=4),
-                    hard=dict(gap=0.2, chord=2, chord_gap=0.4, stars=7)),
+        levels=dict(easy=dict(gap=0.8, glide=False), normal=dict(gap=0.2, chord=2, chord_gap=0.4), hard=FULL),
         preview=(32.5, 62), resolve=(40, 52, 59, 64, 67, 71, 76),
     )
 
@@ -270,8 +264,7 @@ def la_cumparsita(root):
         dynamics=[(0, 70), (6, 78), (16, 66), (30, 80), (32, 86), (44, 72), (48, 88), (62, 74), (64, 60), (72, 56), (80, 64), (94, 60), (96, 72), (108, 78), (122, 90),
                   (124, 78), (124.6, 98), (total, 98)],
         bar=2, offset=0, pulse=1, phrase=4, pickup=0, contour=0.25,
-        levels=dict(easy=dict(gap=0.86, stars=2, glide=False), normal=dict(gap=0.42, chord=2, chord_gap=0.6, stars=5),
-                    hard=dict(gap=0.19, chord=2, chord_gap=0.42, stars=9)),
+        levels=dict(easy=dict(gap=0.86, glide=False), normal=dict(gap=0.19, chord=2, chord_gap=0.42), hard=FULL),
         preview=(0.5, 15.9), resolve=(31, 43, 50, 55, 58, 62, 67),
     )
 
@@ -294,8 +287,7 @@ def daisy_bell(root):
         breath=0.015, phrase_len=12.0,
         dynamics=[(0, 74), (20, 72), (24, 58), (48, 66), (70, 60), (96, 72), (118, 66), (120, 76), (144, 84), (168, 78), (200, 94), (216, 84), (total, 90)],
         bar=3, offset=0, pulse=1, phrase=12, pickup=0, contour=0.25,
-        levels=dict(easy=dict(gap=0.7, stars=1, glide=False), normal=dict(gap=0.36, chord=4, chord_gap=0.5, stars=3),
-                    hard=dict(gap=0.17, chord=3, chord_gap=0.36, stars=6)),
+        levels=dict(easy=dict(gap=0.7, glide=False), normal=dict(gap=0.17, chord=3, chord_gap=0.36), hard=FULL),
         preview=(24, 71), resolve=(31, 43, 50, 55, 59, 62, 67),
     )
 
@@ -312,8 +304,7 @@ def greensleeves(root):
         breath=0.035, phrase_len=12.0,
         dynamics=[(0, 50), (14, 60), (26, 52), (38, 62), (46, 48), (62, 62), (74, 54), (90, 58), (97, 76), (112, 64), (121, 80), (136, 60), (total, 42)],
         bar=3, offset=1, pulse=1, phrase=12, pickup=1,
-        levels=dict(easy=dict(gap=0.95, stars=1, glide=False), normal=dict(gap=0.48, chord=4, stars=3),
-                    hard=dict(gap=0.25, chord=3, stars=5)),
+        levels=dict(easy=dict(gap=0.95, glide=False), normal=dict(gap=0.25, chord=3), hard=FULL),
         preview=(0, 24.6), resolve=(33, 45, 52, 57, 60, 64, 69),
     )
 

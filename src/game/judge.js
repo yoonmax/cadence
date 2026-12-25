@@ -51,7 +51,8 @@ export class Judge {
       // With fast repeats a late press may really belong to the following note.
       const following = queue[this.next[lane] + 1];
       const late = time - this.notes[index].time;
-      if (following !== undefined && late > this.windows.great && this.notes[following].time - time < late * 0.6
+      const spacing = following === undefined ? 0 : this.notes[following].time - this.notes[index].time;
+      if (following !== undefined && late > Math.min(this.windows.great, spacing * 0.6) && this.notes[following].time - time < late * 0.6
         && this.notes[following].time - time <= this.windows.good) {
         this.miss(index, events);
         index = following;

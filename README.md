@@ -29,50 +29,50 @@ If you run early or late, the results screen says by how much and can correct it
 
 | Song | Composer | Played here | easy | normal | hard |
 | --- | --- | --- | --- | --- | --- |
-| I Got Rhythm | Gershwin | The refrain, twice | 2 | 4 | 7 |
-| Mack the Knife | Weill | Four verses | 1 | 4 | 6 |
-| Stardust | Carmichael | The complete refrain | 2 | 4 | 6 |
-| Ain’t She Sweet | Ager | The refrain, with its bridge twice | 1 | 3 | 6 |
-| Carol of the Bells | Leontovych | Excerpt of a longer arrangement | 2 | 5 | 9 |
-| Danny Boy | Traditional | Complete | 1 | 3 | 5 |
-| Bella Ciao | Traditional | Five verses | 2 | 4 | 7 |
-| La Cumparsita | Matos Rodríguez | Complete | 2 | 5 | 9 |
-| Daisy Bell | Dacre | Introduction and refrain, twice | 1 | 3 | 6 |
-| Greensleeves | Traditional | Complete | 1 | 3 | 5 |
-| Korobeiniki | Traditional | The folk tune, five times | 2 | 4 | 7 |
-| Auld Lang Syne | Traditional | Two verses and choruses | 1 | 3 | 5 |
-| Amazing Grace | Traditional | Three verses | 1 | 3 | 5 |
+| I Got Rhythm | Gershwin | The refrain, twice | 2 | 6 | 7 |
+| Mack the Knife | Weill | Four verses | 2 | 5 | 7 |
+| Stardust | Carmichael | The complete refrain | 2 | 4 | 5 |
+| Ain’t She Sweet | Ager | The refrain, with its bridge twice | 2 | 5 | 6 |
+| Carol of the Bells | Leontovych | Excerpt of a longer arrangement | 3 | 7 | 8 |
+| Danny Boy | Traditional | Complete | 2 | 5 | 6 |
+| Bella Ciao | Traditional | Five verses | 2 | 5 | 7 |
+| La Cumparsita | Matos Rodríguez | Complete | 2 | 5 | 8 |
+| Daisy Bell | Dacre | Introduction and refrain, twice | 3 | 5 | 7 |
+| Greensleeves | Traditional | Complete | 2 | 4 | 6 |
+| Korobeiniki | Traditional | The folk tune, five times | 3 | 6 | 8 |
+| Auld Lang Syne | Traditional | Two verses and choruses | 2 | 4 | 5 |
+| Amazing Grace | Traditional | Three verses | 2 | 4 | 6 |
 
 **Piano classics**
 
 | Piece | Composer | Played here | easy | normal | hard |
 | --- | --- | --- | --- | --- | --- |
-| Für Elise | Beethoven | Complete, without repeats | 2 | 4 | 7 |
-| Clair de lune | Debussy | Bars 1–26 and 66–72 | 2 | 4 | 6 |
-| Ode to Joy | Beethoven | Complete hymn, two verses | 1 | 3 | 5 |
-| Canon in D | Pachelbel | Bars 1–24 and the final bar | 1 | 4 | 6 |
-| Moonlight Sonata | Beethoven | First movement, bars 1–4 and 42–69 | 1 | 3 | 5 |
-| Rondo alla Turca | Mozart | Complete, without repeats | 3 | 5 | 9 |
-| Mountain King | Grieg | Complete, in Grieg’s own piano version | 2 | 5 | 9 |
-| The Entertainer | Joplin | Without repeats or the trio | 2 | 5 | 8 |
-| Nocturne in E♭ | Chopin | Bars 1–4, 9–16 and 25–34 | 2 | 4 | 7 |
+| Für Elise | Beethoven | Complete, without repeats | 2 | 6 | 9 |
+| Clair de lune | Debussy | Bars 1–26 and 66–72 | 2 | 5 | 5 |
+| Ode to Joy | Beethoven | Complete hymn, two verses | 2 | 5 | 6 |
+| Canon in D | Pachelbel | Bars 1–24 and the final bar | 2 | 5 | 8 |
+| Moonlight Sonata | Beethoven | First movement, bars 1–4 and 42–69 | 2 | 4 | 5 |
+| Rondo alla Turca | Mozart | Complete, without repeats | 2 | 6 | 9 |
+| Mountain King | Grieg | Complete, in Grieg’s own piano version | 2 | 6 | 8 |
+| The Entertainer | Joplin | Without repeats or the trio | 2 | 6 | 8 |
+| Nocturne in E♭ | Chopin | Bars 1–4, 9–16 and 25–34 | 2 | 6 | 7 |
 | Gymnopédie No. 1 | Satie | Complete, without the repeat | 1 | 2 | 3 |
-| Swan Lake | Tchaikovsky | Complete scene | 1 | 4 | 6 |
-| Liebestraum No. 3 | Liszt | Opening, climax and last verse | 2 | 5 | 8 |
+| Swan Lake | Tchaikovsky | Complete scene | 2 | 4 | 7 |
+| Liebestraum No. 3 | Liszt | Opening, climax and last verse | 2 | 6 | 7 |
 | Nocturne in C♯ minor | Chopin | Opening section and coda | 2 | 4 | 7 |
-| Prelude in C | Bach | Complete | 1 | 3 | 5 |
-| The Blue Danube | Strauss | The first two waltzes and the ending | 2 | 4 | 7 |
-| Lacrimosa | Mozart | Complete, in Thalberg’s piano version | 2 | 4 | 6 |
-| Winter | Vivaldi | Excerpt of the first movement | 2 | 5 | 9 |
-| Summer, the Storm | Vivaldi | Excerpt of the last movement | 3 | 6 | 9 |
-| Moonlight, 3rd movement | Beethoven | Excerpt of both main themes | 3 | 6 | 10 |
-| Maple Leaf Rag | Joplin | Every strain, mostly without repeats | 3 | 6 | 9 |
-| Hungarian Rhapsody No. 2 | Liszt | Opening and part of the friska | 3 | 6 | 9 |
-| Prelude in G minor | Rachmaninoff | The march and part of the middle | 3 | 6 | 9 |
-| Revolutionary Étude | Chopin | Complete | 3 | 6 | 10 |
-| Fantaisie-Impromptu | Chopin | Opening, one middle phrase and coda | 3 | 6 | 10 |
-| La Campanella | Liszt | Excerpt: the theme, a variation and the finale | 3 | 6 | 10 |
-| Flight of the Bumblebee | Rimsky-Korsakov | Complete | 3 | 6 | 10 |
+| Prelude in C | Bach | Complete | 3 | 6 | 7 |
+| The Blue Danube | Strauss | The first two waltzes and the ending | 3 | 7 | 7 |
+| Lacrimosa | Mozart | Complete, in Thalberg’s piano version | 2 | 6 | 7 |
+| Winter | Vivaldi | Excerpt of the first movement | 3 | 7 | 9 |
+| Summer, the Storm | Vivaldi | Excerpt of the last movement | 3 | 7 | 10 |
+| Moonlight, 3rd movement | Beethoven | Excerpt of both main themes | 3 | 7 | 10 |
+| Maple Leaf Rag | Joplin | Every strain, mostly without repeats | 2 | 5 | 8 |
+| Hungarian Rhapsody No. 2 | Liszt | Opening and part of the friska | 2 | 6 | 8 |
+| Prelude in G minor | Rachmaninoff | The march and part of the middle | 3 | 8 | 9 |
+| Revolutionary Étude | Chopin | Complete | 3 | 7 | 10 |
+| Fantaisie-Impromptu | Chopin | Opening, one middle phrase and coda | 2 | 7 | 9 |
+| La Campanella | Liszt | Excerpt: the theme, a variation and the finale | 2 | 5 | 10 |
+| Flight of the Bumblebee | Rimsky-Korsakov | Complete | 2 | 7 | 9 |
 
 The notes come from published editions and from piano arrangements their authors released for free use, and the sound is a sampled Yamaha C5 grand. The popular songs are in the public domain in the United States, but some are still protected in other countries. Sources and licenses are in [CREDITS.md](CREDITS.md).
 
@@ -90,7 +90,7 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 
 **Drawing is raw WebGL 2.** There is no rendering library. Keys are signed distance fields shaded as frosted resin, ribbons are strips that know their distance from their own spine, and the ring is one instanced curve. Springs are solved exactly, so motion is identical at any frame rate and can be interrupted at any moment. Effects come from fixed pools.
 
-**Charts are made with musical rules.** `tools/chart.py` chooses which melody notes to play by metric weight, then assigns lanes so that rising phrases move right and repeated motifs repeat their shape.
+**Charts are made with musical rules.** `tools/chart.py` chooses which melody notes to play by metric weight, then assigns lanes so that rising phrases move right and repeated motifs repeat their shape. Easy keeps the main beats and normal follows most of the tune. Hard asks for the rhythm of both hands, down to quick repeats tapped on one key; its left-hand presses sound from the accompaniment, so a miss there costs points but leaves no gap in the music. Only the very longest, fastest streams are thinned. Difficulty is measured from how many presses a second a chart asks for.
 
 ### Scoring
 

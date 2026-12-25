@@ -5,7 +5,7 @@ import { Portrait } from './portrait.js';
 import { Quality } from './quality.js';
 import { Renderer } from './renderer.js';
 
-const APPROACH = { easy: 2.5, normal: 2.1, hard: 1.65 };
+const APPROACH = { easy: 2.5, normal: 1.9, hard: 1.4 };
 const WHITE = [0.93, 0.95, 0.98];
 const SLATE = [0.42, 0.47, 0.58];
 
@@ -233,7 +233,7 @@ export class Stage {
     k.guide = 0;
     if (!calm) k.punch.velocity += 9 * strength;
     const tone = this.session.song.melody[note.tones[0]];
-    k.mode = 2 + (tone.midi % 3);
+    k.mode = tone ? 2 + (tone.midi % 3) : 2;
     const chord = note.partner >= 0;
     // The note itself is drawn into its ring from wherever it was, then falls into the key.
     const caught = this.catches[this.nextCatch];

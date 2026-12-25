@@ -129,7 +129,7 @@ const tests = {
   }],
 
   'holds and chords sound, complete and light up': [{}, async (page) => {
-    await performFrom(page, 'turkish-march', 'hard', 93);
+    await performFrom(page, 'turkish-march', 'normal', 93);
     await startBot(page, 0);
     await wait(2650);
     await shot(page, 'chord-hold');

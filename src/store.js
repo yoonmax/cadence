@@ -1,4 +1,5 @@
 const KEY = 'cadence.v1';
+const CHARTS = 2;
 
 export const DEFAULTS = {
   music: 0.8,
@@ -23,17 +24,26 @@ export class Store {
     this.settings = { ...DEFAULTS, ...saved.settings };
     if (!Array.isArray(this.settings.keys) || this.settings.keys.length !== 4) this.settings.keys = [...DEFAULTS.keys];
     this.best = saved.best || {};
+    this.earlier = saved.earlier;
+    if (saved.best && saved.charts !== CHARTS) this.retire();
     this.introduced = Boolean(saved.introduced);
     this.last = saved.last || { song: 'i-got-rhythm', level: 'normal' };
   }
 
   save() {
     try {
-      const { settings, best, introduced, last } = this;
-      this.storage?.setItem(KEY, JSON.stringify({ settings, best, introduced, last }));
+      const { settings, best, earlier, introduced, last } = this;
+      this.storage?.setItem(KEY, JSON.stringify({ charts: CHARTS, settings, best, earlier, introduced, last }));
     } catch {
       // Private browsing may refuse storage; the game stays playable without it.
     }
+  }
+
+  // Normal and hard were rewritten, so their old scores no longer compare. They are set
+  // aside rather than erased; easy scores still stand.
+  retire() {
+    this.earlier = this.best;
+    this.best = Object.fromEntries(Object.entries(this.best).filter(([, levels]) => levels.easy).map(([song, { easy }]) => [song, { easy }]));
   }
 
   bestFor(song, level) {
