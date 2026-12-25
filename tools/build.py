@@ -34,7 +34,7 @@ def with_pip(audio):
     return np.concatenate([head, audio.astype(np.float32)])
 
 
-def encode(audio, path, quality="2"):
+def encode(audio, path, quality="5"):
     """Variable bitrate: long piano decays need far fewer bits than their attacks."""
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wav = tmp.name

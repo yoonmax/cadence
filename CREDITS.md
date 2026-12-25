@@ -18,14 +18,17 @@ The arrangements were released by the people named here through MuseScore, and r
 | La Cumparsita, 1916 | Gerardo Matos Rodríguez | [MuseScore 5893007](https://musescore.com/user/30979754/scores/5893007), Pablo Moro | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Daisy Bell, 1892 | Harry Dacre | [MuseScore 867626](https://musescore.com/user/1437271/scores/867626), wrd999 | Public domain |
 | Greensleeves, 1580 | Traditional | [MuseScore 1951286](https://musescore.com/user/3685351/scores/1951286), Lonliness | Public domain |
+| Korobeiniki, 1861 | Traditional | [MuseScore 4942571](https://musescore.com/user/19359462/scores/4942571), f0lk | Public domain |
+| Auld Lang Syne, 1799 | Traditional | [MuseScore 4512](https://musescore.com/user/5/scores/4512), Nicolas | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Amazing Grace, 1835 | Traditional | [MuseScore 4460386](https://musescore.com/user/11652586/scores/4460386), BreezePiano | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 The songs themselves were published before 1931 or are traditional, so they are in the public domain in the United States. I Got Rhythm, Mack the Knife, Stardust and Ain’t She Sweet are still protected in some other countries, where the term runs from the authors’ deaths.
 
-Changes made: passages were chosen, repeated, doubled or transposed (see [`tools/songs.py`](tools/songs.py)), tempo, dynamics and pedaling were added, and the notes were arranged for four keys.
+Changes made: passages were chosen, repeated, doubled or transposed (see [`tools/songs.py`](tools/songs.py) and [`tools/classics.py`](tools/classics.py)). Korobeiniki uses only the tune from its score; its accompaniment was written for this game. Tempo, dynamics and pedaling were added, and the notes were arranged for four keys.
 
 ## Piano classics
 
-All nine pieces are in the public domain. The note data comes from editions published by the [Mutopia Project](https://www.mutopiaproject.org); the MIDI files are in [`tools/scores`](tools/scores).
+All of these pieces are in the public domain in the United States. The note data comes from editions published by the [Mutopia Project](https://www.mutopiaproject.org) and from scores released through MuseScore and collected in [PDMX](https://zenodo.org/records/15571083); the MIDI files are in [`tools/scores`](tools/scores).
 
 | Piece | Composer | Edition | License |
 | --- | --- | --- | --- |
@@ -38,10 +41,35 @@ All nine pieces are in the public domain. The note data comes from editions publ
 | In the Hall of the Mountain King, from Peer Gynt Suite No. 1 | Edvard Grieg | [Mutopia 1888](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888), Coyau | Public domain |
 | The Entertainer | Scott Joplin | [Mutopia 263](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263), Chris Sawer | Public domain |
 | Nocturne, Op. 9 No. 2 | Frédéric Chopin | [Mutopia 1590](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590), Renato Biolcati Rinaldi | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Gymnopédie No. 1, Trois Gymnopédies | Erik Satie | [Mutopia 37](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37), Evin Robertson | Public domain |
+| Swan Lake, Scene from Act II, Op. 20 | Pyotr Ilyich Tchaikovsky | [MuseScore 504301](https://musescore.com/user/38235231/scores/504301), Unregistered_user | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Liebestraum No. 3, Notturno in A♭ major, S. 541 | Franz Liszt | [MuseScore 6282292](https://musescore.com/user/33306646/scores/6282292), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Nocturne in C♯ minor, Lento con gran espressione, B. 49 | Frédéric Chopin | [MuseScore 5615774](https://musescore.com/user/32306455/scores/5615774), janiyaaaaa | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Prelude in C, The Well-Tempered Clavier, BWV 846 | Johann Sebastian Bach | [Mutopia 5](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5), Tobias Erbsland | Public domain |
+| The Blue Danube, Waltz, Op. 314 | Johann Strauss II | [MuseScore 114435](https://musescore.com/user/24069/scores/114435), hmscomp | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Lacrimosa, from Requiem, K. 626 | Wolfgang Amadeus Mozart | [MuseScore 5925938](https://musescore.com/user/32306455/scores/5925938), janiyaaaaa | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Winter, The Four Seasons, Op. 8 No. 4 | Antonio Vivaldi | [Mutopia 351](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=351), Anonymous | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Summer, the Storm, The Four Seasons, Op. 8 No. 2 | Antonio Vivaldi | [Mutopia 336](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=336), Anonymous | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Moonlight Sonata, third movement | Ludwig van Beethoven | [Mutopia 276](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=276), Stewart Holmes | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
+| Maple Leaf Rag | Scott Joplin | [Mutopia 23](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=23), Chris Sawer | Public domain |
+| Hungarian Rhapsody No. 2, S. 244 No. 2 | Franz Liszt | [MuseScore 2577171](https://musescore.com/user/6009701/scores/2577171), King Feraligatr | Public domain |
+| Prelude in G minor, Op. 23 No. 5 | Sergei Rachmaninoff | [Mutopia 2001](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2001), Joram Berger | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Revolutionary Étude, Op. 10 No. 12 | Frédéric Chopin | [Mutopia 743](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=743), Roland Goretzki | Public domain |
+| Fantaisie-Impromptu, Op. 66 | Frédéric Chopin | [Mutopia 1693](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1693), Guy D. Lederfein | Public domain |
+| La Campanella, Grandes études de Paganini, S. 141 No. 3 | Franz Liszt | [MuseScore 6225893](https://musescore.com/user/33306646/scores/6225893), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Flight of the Bumblebee, from The Tale of Tsar Saltan | Nikolai Rimsky-Korsakov | [MuseScore 4413561](https://musescore.com/user/23708136/scores/4413561), AirComposer | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Changes made: some pieces are excerpted and repeats are omitted (each song's `extent` says which bars are used). Tempo, dynamics and pedaling were added, melodies were separated from their accompaniment, and the notes were arranged for four keys.
 
-**Share-alike:** everything in `public/audio/moonlight` and `tools/scores` that derives from the Moonlight Sonata edition is offered under CC BY-SA 2.5. Everything in `public/audio/nocturne` and `tools/scores` that derives from the Nocturne edition is offered under CC BY-SA 3.0.
+Winter and Summer were reduced from the string parts to two hands. The Lacrimosa is Sigismond Thalberg’s piano version.
+
+**Share-alike:** song data and audio that derive from share-alike editions are offered under the same license as the edition.
+
+| Folders in `public/audio`, with their files in `tools/scores` | License |
+| --- | --- |
+| `moonlight`, `moonlight-third` | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
+| `nocturne`, `winter`, `summer-storm` | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `rachmaninoff-g-minor` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 ## Piano
 

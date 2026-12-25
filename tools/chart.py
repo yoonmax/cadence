@@ -142,6 +142,26 @@ def assign_lanes(heads, piece):
         before = group[-1]
 
 
+def share_repeats(heads, quick):
+    """Split long runs of quick presses on one key between two neighbouring keys."""
+    run = []
+
+    def split():
+        if len(run) > 4:
+            side = 1 if run[0].lane < 2 else -1
+            for h in run[1::2]:
+                h.lane += side
+
+    for h in heads:
+        joins = run and h.lane == run[-1].lane and h.t - run[-1].t < quick and h.kind == "tap" and not h.dur
+        if not joins:
+            split()
+            run = []
+        if joins or (h.kind == "tap" and not h.dur):
+            run.append(h)
+    split()
+
+
 def author(line, piece, level):
     """line: performed melody notes in order. Returns chart rows for one difficulty."""
     rules = piece["levels"][level]
@@ -172,6 +192,8 @@ def author(line, piece, level):
             h.kind = "chord"
 
     assign_lanes(heads, piece)
+    if piece.get("alternate"):
+        share_repeats(heads, piece["alternate"])
 
     run, tag = [heads[0]], 0
 

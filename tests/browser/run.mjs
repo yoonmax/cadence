@@ -14,7 +14,7 @@ const tests = {
     await page.click('.begin');
     await wait(900);
     assert.equal((await state(page)).screen, 'library');
-    assert.equal(await page.locator('.song').count(), 19);
+    assert.equal(await page.locator('.song').count(), 39);
     await page.click('[data-song="ode-to-joy"]');
     await page.click('.level:nth-child(1)');
     assert.match(await page.textContent('.work'), /Symphony No\. 9/);
@@ -158,7 +158,7 @@ const tests = {
     return `audio within ${Math.abs(lag).toFixed(2)} ms of the transport after resuming`;
   }],
 
-  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62]].map(([song, from]) => [
+  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62], ['la-campanella', 90], ['rachmaninoff-g-minor', 25], ['summer-storm', 95]].map(([song, from]) => [
     `${song} stays clear of clipping in its loudest passage with every volume at full`, [{ query: '?test&auto' }, async (page) => {
       await performFrom(page, song, 'hard', from);
       await wait(600);

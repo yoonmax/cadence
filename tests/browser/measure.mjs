@@ -60,7 +60,11 @@ if (job === 'audio') {
   const takes = [['fur-elise', 'normal', 0.3], ['clair-de-lune', 'normal', 1.35], ['canon-in-d', 'hard', 30.2], ['turkish-march', 'hard', 20],
     ['mountain-king', 'hard', 90], ['entertainer', 'hard', 8], ['nocturne', 'normal', 1],
     ['i-got-rhythm', 'hard', 36], ['mack-the-knife', 'hard', 50], ['stardust', 'normal', 1], ['aint-she-sweet', 'hard', 20], ['carol-of-the-bells', 'hard', 78],
-    ['danny-boy', 'normal', 45], ['bella-ciao', 'hard', 40], ['la-cumparsita', 'hard', 96], ['daisy-bell', 'normal', 42], ['greensleeves', 'normal', 1]];
+    ['danny-boy', 'normal', 45], ['bella-ciao', 'hard', 40], ['la-cumparsita', 'hard', 96], ['daisy-bell', 'normal', 42], ['greensleeves', 'normal', 1],
+    ['korobeiniki', 'hard', 60], ['auld-lang-syne', 'normal', 45], ['amazing-grace', 'normal', 36], ['gymnopedie', 'normal', 8], ['swan-lake', 'hard', 80],
+    ['liebestraum', 'normal', 1], ['nocturne-c-sharp-minor', 'normal', 17], ['prelude-in-c', 'hard', 1], ['blue-danube', 'hard', 1], ['lacrimosa', 'hard', 20],
+    ['winter', 'hard', 60], ['summer-storm', 'hard', 12], ['moonlight-third', 'hard', 1], ['maple-leaf-rag', 'hard', 1], ['hungarian-rhapsody', 'hard', 30],
+    ['rachmaninoff-g-minor', 'hard', 1], ['revolutionary-etude', 'hard', 1], ['fantaisie-impromptu', 'hard', 6], ['la-campanella', 'hard', 8], ['flight-of-the-bumblebee', 'hard', 5]];
   const only = process.argv[3]?.split(',');
   await Promise.all(takes.filter(([song]) => !only || only.includes(song)).map(async ([song, level, from]) => {
     const page = await open(instance, server.url, { query: '?test&auto' });
