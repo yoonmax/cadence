@@ -6,7 +6,7 @@ A minimalist rhythm game that turns familiar melodies into flowing light, tactil
 
 ![Gameplay: notes of light travel down four strings and land on frosted keys](media/gameplay-loop.webp)
 
-Notes travel along four strings of light. When one meets its ring, play the key beneath it, and the melody sounds under your hands while the accompaniment carries on around you. Miss a note and the music keeps going; you simply hear where it should have been.
+Notes travel down four strings of light. Each carries the letter and color of its key, and when it meets its ring, play that key. The melody sounds under your hands while the accompaniment carries on around you. Miss a note and the music keeps going; you simply hear where it should have been.
 
 ## How to play
 
@@ -16,12 +16,12 @@ Notes travel along four strings of light. When one meets its ring, play the key 
 | Touch | Tap the four keys, with as many fingers as you like |
 | Pause | <kbd>Esc</kbd> |
 
-- **Taps** are round lights.
+- **Taps** are round.
 - **Holds** trail a ribbon. Keep the key down until the ribbon runs out.
 - **Chords** are joined by a bar. Play both keys together.
-- **Glides** are diamonds on a bright line. On a touchscreen you can slide through them.
+- **Glides** are diamonds joined by a brighter thread. On a touchscreen you can slide through them.
 
-If hits feel early or late, open settings and choose *set timing by ear*. Bluetooth headphones usually need it.
+If you run early or late, the results screen says by how much and can correct it for you. You can also open settings and choose *set timing by ear*. Bluetooth headphones usually need it.
 
 ## The music
 
@@ -33,6 +33,9 @@ If hits feel early or late, open settings and choose *set timing by ear*. Blueto
 | Canon in D | Pachelbel | Bars 1–24 and the final bar | 1 | 4 | 6 |
 | Moonlight Sonata | Beethoven | First movement, bars 1–4 and 42–69 | 1 | 3 | 5 |
 | Rondo alla Turca | Mozart | Complete, without repeats | 3 | 5 | 9 |
+| Mountain King | Grieg | Complete, in Grieg’s own piano version | 2 | 5 | 9 |
+| The Entertainer | Joplin | Without repeats or the trio | 2 | 5 | 8 |
+| Nocturne in E♭ | Chopin | Bars 1–4, 9–16 and 25–34 | 2 | 4 | 7 |
 
 The notes come from published editions, not from memory or transcription, and the sound is a sampled Yamaha C5 grand. Sources and licenses are in [CREDITS.md](CREDITS.md).
 
@@ -44,7 +47,7 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 
 ## How it works
 
-**The audio clock is in charge.** Song position is always derived from `AudioContext.currentTime`, never counted in frames. Input events carry the browser's own timestamps, which are mapped onto the audio clock and corrected for output latency and personal calibration. Frame rate can change how the game looks but not how it is judged.
+**The audio clock is in charge.** Song position is always derived from `AudioContext.currentTime`, never counted in frames. Input events carry the browser's own timestamps, which are mapped onto the audio clock and corrected for output latency and personal calibration. Frame rate can change how the game looks but not how it is judged. The picture is drawn a moment ahead, to make up for the time a frame takes to reach the screen.
 
 **You play the melody.** Each piece ships as a rendered accompaniment and a separate bank of melody notes. Hitting a key plays its own note at once, and any melody notes between keys follow in musical time. Both go through the same live room reverb, so they sound like one piano.
 
@@ -61,7 +64,7 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 | good | ±150 ms | 50% |
 | miss | | 0% |
 
-Windows are 20% wider on easy. Holds earn 70% for the press and 30% for the hold. Accuracy is the share of available worth you earned, and the score is `900,000 × accuracy + 100,000 × longest combo ÷ notes`. Ranks are S from 95%, A from 88%, B from 75%, and C below that. Best scores stay in your browser.
+Windows are 35% wider on easy and 15% wider on normal. Holds earn 70% for the press and 30% for the hold. Accuracy is the share of available worth you earned, and the score is `900,000 × accuracy + 100,000 × longest combo ÷ notes`. Ranks are S from 95%, A from 88%, B from 75%, and C below that. Best scores stay in your browser.
 
 ## Development
 

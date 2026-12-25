@@ -22,6 +22,7 @@ Gameplay media shows the built-in autoplay, rendered frame by frame.
 - Keeping judgment on the audio clock: input timestamps, output latency, calibration, and pause and resume without drift
 - Splitting public-domain scores into an accompaniment and a melody the player performs, without doubling notes
 - Turning scores into four-key charts that follow melodic contour, meter and repeated motifs
+- Making every note legible at a glance: straight lanes, lettered notes and a thread that stays tied to both of its notes
 - Drawing frosted keys, light ribbons and melody rings in raw WebGL 2 at 60 frames per second
 - Interruptible spring motion that behaves the same at every frame rate
 
