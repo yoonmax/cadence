@@ -117,6 +117,15 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 
 Windows are 35% wider on easy and 15% wider on normal. Holds earn 70% for the press and 30% for the hold. Accuracy is the share of available worth you earned, and the score is `900,000 × accuracy + 100,000 × longest combo ÷ notes`. Ranks are S from 95%, A from 88%, B from 75%, and C below that. Best scores stay in your browser.
 
+## Play it offline on a Mac
+
+```bash
+npm install
+npm run app -- /Applications
+```
+
+This builds `cadence.app` with every piece inside, so it plays without a connection. It needs Apple's command line tools (`xcode-select --install`) and macOS 14 or later. Best scores and settings are kept separately from the ones in your browser.
+
 ## Development
 
 Requires Node 22 or later.

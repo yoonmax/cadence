@@ -11,7 +11,8 @@
     "test": "vitest run tests/unit",
     "test:browser": "vite build && node tests/browser/run.mjs",
     "measure": "node tests/browser/measure.mjs",
-    "media": "node tools/media.mjs"
+    "media": "node tools/media.mjs",
+    "app": "tools/mac/build.sh"
   },
   "license": "MIT",
   "dependencies": {
