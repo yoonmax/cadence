@@ -47,7 +47,7 @@ export class Session {
     const first = ctx.currentTime + 0.35;
     const zero = first + COUNT * pulse - this.beat0;
     this.transport.start(zero, 0);
-    this.engine.startBacking(this.clips.backing, zero, 0);
+    this.play(zero, 0);
     this.pulses = [];
     for (let i = 0; i < COUNT; i += 1) {
       const at = first + i * pulse;
@@ -55,6 +55,11 @@ export class Session {
       this.pulses.push({ song: at - zero, left: COUNT - i });
     }
     this.phase = 'playing';
+  }
+
+  play(at, from, fade) {
+    const { engine, song } = this;
+    engine.startBacking(this.clips.backing, at, from, fade, song.recording ? engine.finished : engine.music);
   }
 
   // How much later than the clock says the music reaches the player, in seconds.
@@ -132,7 +137,9 @@ export class Session {
   }
 
   // A press sounds its own note at once; the rest of its phrase follows in musical time.
+  // In a recording every note is already there, so a press only lights it.
   sound({ index, note, grade }, scheduled = false) {
+    if (this.song.recording) return;
     const press = this.engine.ctx.currentTime + Math.max(-this.trail, 0);
     const mine = [];
     const level = LEVEL[grade];
@@ -172,7 +179,7 @@ export class Session {
     const from = Math.max(this.transport.held - REWIND, this.transport.held < 0 ? this.transport.held : 0);
     const at = this.engine.ctx.currentTime + 0.45;
     this.transport.start(at, from);
-    this.engine.startBacking(this.clips.backing, at, from, 0.5);
+    this.play(at, from, 0.5);
     this.pulses = this.pulses.filter((p) => p.song > from);
     for (const p of this.pulses) this.engine.effect('count', { at: this.transport.audioTimeOf(p.song), level: 0.9 });
     this.voiced = this.auto ? this.cursor : 0;

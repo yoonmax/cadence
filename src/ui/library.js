@@ -1,7 +1,7 @@
 import { clockTime, grouped, h, percent } from './dom.js';
 import { LEVELS } from '../game/song.js';
 
-const SHELVES = { popular: 'popular songs', classics: 'piano classics' };
+const SHELVES = { ncs: 'ncs releases', popular: 'popular songs', classics: 'piano classics' };
 
 export class Library {
   constructor({ songs, store, onSelect, onPlay, onBack }) {

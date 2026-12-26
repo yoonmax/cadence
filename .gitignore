@@ -1,5 +1,6 @@
 node_modules
 dist
+recordings
 build
 .DS_Store
 .vercel
@@ -7,3 +8,13 @@ build
 __pycache__
 test-results
 *.log
+public/audio/on-and-on/*.mp3
+public/audio/cradles/*.mp3
+public/audio/fearless-pt-2/*.mp3
+public/audio/mortals/*.mp3
+public/audio/invincible/*.mp3
+public/audio/feel-good/*.mp3
+public/audio/dreams-pt-2/*.mp3
+public/audio/stronger/*.mp3
+public/audio/everything/*.mp3
+public/audio/firefly/*.mp3

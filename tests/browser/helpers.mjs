@@ -52,12 +52,19 @@ export async function performFrom(page, song, level, from) {
   await page.evaluate(async ([id, chart, start]) => {
     const app = window.cadence;
     app.go('library');
+    // Wireless headphones report their delay a moment after sound begins. A real start has its count-in for that.
+    await app.wake();
+    const { clock } = app.engine;
+    for (let still = 0, last = -1, began = performance.now(); still < 40 && performance.now() - began < 4000; last = clock.latency) {
+      still = Math.abs(clock.latency - last) < 0.0002 ? still + 1 : 0;
+      await new Promise(requestAnimationFrame);
+    }
     await app.play(app.songs.find((s) => s.id === id), chart);
     clearTimeout(app.startTimer);
     const { session, stage } = app;
     const at = session.engine.ctx.currentTime + 0.4;
     session.transport.start(at, start);
-    session.engine.startBacking(session.clips.backing, at, start);
+    session.play(at, start);
     session.pulses = [];
     session.judge.advance(start + session.judge.windows.good + 0.001);
     session.cursor = session.notes.findIndex((n) => n.time > start);

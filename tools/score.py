@@ -16,6 +16,7 @@ class Note:
     t: float = 0.0
     end: float = 0.0
     ring: float = 0.0
+    accent: float = 0.0
 
 
 def load(path):

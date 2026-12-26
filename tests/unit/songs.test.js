@@ -71,7 +71,14 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
   const song = unpackSong(read(`${id}/song.json`));
 
   it('carries complete metadata and a licensed source', () => {
-    for (const field of ['title', 'composer', 'key', 'meter', 'bpm', 'duration', 'extent']) expect(song[field]).toBeTruthy();
+    for (const field of ['title', 'composer', 'meter', 'bpm', 'duration', 'extent']) expect(song[field]).toBeTruthy();
+    if (song.recording) {
+      expect(song.source.license).toBe('Music provided by NoCopyrightSounds');
+      expect(song.source.url).toMatch(/^https:\/\/ncs\.io\/\w+$/);
+      expect([song.samples, song.ending]).toEqual([[], []]);
+      return;
+    }
+    expect(song.key).toBeTruthy();
     expect(song.source.license).toMatch(/Public Domain|CC BY|CC0/);
     expect(song.source.url).toMatch(/^https:\/\/(www\.mutopiaproject\.org|musescore\.com\/user)\//);
   });
@@ -100,6 +107,22 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
       previous = n.time;
     }
     expect(notes.at(-1).time).toBeLessThan(song.duration);
+  });
+
+  it.runIf(song.recording)('keeps to the beat of the recording, without long repeats on one key', () => {
+    const step = 60 / song.bpm / 4;
+    for (const level of LEVELS) {
+      const { notes } = song.charts[level];
+      for (const n of notes) {
+        const off = Math.abs((n.time - song.beats[0][0]) / step - Math.round((n.time - song.beats[0][0]) / step)) * step;
+        expect(off).toBeLessThan(0.002);
+      }
+      let run = 1;
+      notes.slice(1).forEach((n, i) => {
+        run = n.lane === notes[i].lane && n.time - notes[i].time < 0.6 ? run + 1 : 1;
+        expect(run).toBeLessThan(9);
+      });
+    }
   });
 
   it('asks for more at each difficulty', () => {

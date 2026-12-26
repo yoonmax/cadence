@@ -51,7 +51,7 @@ def onset_groups(line, piece):
         w = metric(first.beat, piece["bar"], piece["offset"], piece["pulse"])
         lead = max((line[k] for k in ids), key=lambda n: (n.role == "melody", n.midi))
         prev_end = max((line[k].beat + line[k].dur for k in groups[i - 1][1]), default=-9) if i else -9
-        score = float(w)
+        score = float(w) + lead.accent
         if first.beat - prev_end > 0.2:
             score += 1.2
         score += 0.4 * (len(ids) > 1) + min(lead.dur, 1.5) * 0.8

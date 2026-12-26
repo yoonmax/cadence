@@ -2,6 +2,7 @@
 
     python tools/build.py --scores DIR --piano DIR [--qa DIR] [song ids...]
     python tools/build.py --scores DIR --charts [song ids...]     new charts, same audio
+    python tools/build.py --scores DIR --recordings DIR [song ids...]     the songs that are recordings
 """
 import argparse
 import hashlib
@@ -19,12 +20,14 @@ from scipy.signal import fftconvolve, resample_poly
 
 import chart
 import perform
+import recordings
 from pieces import PIECES
 from piano import SR, Piano, level_db, room
 
 PIP_AT, BODY_AT = 0.1, 0.4
 WET = 0.42
 TARGET_LUFS = -17.5
+SONGS = recordings.RECORDINGS + PIECES
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public", "audio")
 
 
@@ -96,7 +99,7 @@ def write_bank(args):
     folder = f"{OUT}/piano"
     os.makedirs(folder, exist_ok=True)
     wanted = set()
-    for p in PIECES:
+    for p in SONGS:
         with open(f"{OUT}/{p['id']}/song.json") as f:
             wanted.update(json.load(f)["samples"])
     for name in os.listdir(folder):
@@ -159,6 +162,19 @@ def rechart(meta, args):
     with open(path, "w") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     return {k: v["stars"] for k, v in data["charts"].items()}, f"{meta['id']}: {describe(data['charts'])}"
+
+
+def summarize(data):
+    """What the library needs to know about a song before it is opened."""
+    keep = ("id", "title", "work", "composer", "short", "year", "key", "meter", "extent", "palette", "motif", "shelf", "source", "recording", "duration")
+    summary = {k: data[k] for k in keep if k in data}
+    summary["stars"] = {k: v["stars"] for k, v in data["charts"].items()}
+    # A thinned contour of the tune, used to draw each piece's portrait in the library.
+    rows = data["melody"]
+    step = max(1, len(rows) // 90)
+    lo, hi = min(r[2] for r in rows), max(r[2] for r in rows)
+    summary["contour"] = [[round(r[0] / data["duration"], 4), round((r[2] - lo) / (hi - lo), 3)] for r in rows[::step]]
+    return summary
 
 
 def build(meta, args):
@@ -225,14 +241,43 @@ countPulse=count_pulse(piece),
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     stats = describe(charts)
     sizes = {f: os.path.getsize(f"{folder}/{f}") // 1024 for f in ("backing.mp3", "preview.mp3", "song.json")}
-    summary = {k: info[k] for k in ("id", "title", "work", "composer", "short", "year", "key", "meter", "extent", "palette", "motif", "shelf", "source")}
-    summary["duration"] = data["duration"]
-    summary["stars"] = {k: v["stars"] for k, v in charts.items()}
-    # A thinned contour of the tune, used to draw each piece's portrait in the library.
-    step = max(1, len(rows) // 90)
-    lo, hi = min(r[2] for r in rows), max(r[2] for r in rows)
-    summary["contour"] = [[round(r[0] / data["duration"], 4), round((r[2] - lo) / (hi - lo), 3)] for r in rows[::step]]
-    return summary, f"{meta['id']}: {length:.0f}s lufs {lufs:.1f} peak {peak:.1f} gain {20 * math.log10(gain):.1f}dB recordings {len(samples)} {sizes}\n   {stats}"
+    return summarize(data), f"{meta['id']}: {length:.0f}s lufs {lufs:.1f} peak {peak:.1f} gain {20 * math.log10(gain):.1f}dB recordings {len(samples)} {sizes}\n   {stats}"
+
+
+def unpacked(meta, args, folder):
+    """The recording as samples, decoded where the analysis can read it."""
+    wav = os.path.join(folder, f"{meta['id']}.mp3.wav")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{args.recordings}/{meta['id']}.mp3", "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", wav], check=True)
+    return folder
+
+
+def record(meta, args):
+    """A song that is played as it was released: the recording itself, with charts made from what is heard in it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = unpacked(meta, args, tmp)
+        piece, line, extra, pulses, beats, beat = recordings.notes_heard(meta, root)
+        audio = None if args.charts else recordings.cut_audio(meta, root)
+    folder = os.path.join(OUT, meta["id"])
+    os.makedirs(folder, exist_ok=True)
+    charts = write_charts(piece, line, extra)
+    data = recordings.song_file(meta, charts, line, pulses, beats, beat)
+    note = ""
+    if audio is not None:
+        lufs, peak, _ = loudness(audio)
+        gain = min(10 ** ((recordings.TARGET_LUFS - lufs) / 20), 10 ** ((-1.2 - peak) / 20))
+        encode(with_pip(audio * gain), f"{folder}/backing.mp3")
+        bar = 4 * beat
+        a = recordings.LEAD + (meta["cut"]["drop"] * 4 + meta["cut"]["pickup"]) * beat - 2 * bar
+        # Heard next to the other previews, which are a little louder than a recording played in full.
+        cut = audio[int(a * SR): int((a + 17) * SR)] * (gain * 10 ** ((TARGET_LUFS - recordings.TARGET_LUFS) / 20))
+        fade_in, fade_out = int(0.04 * SR), int(1.8 * SR)
+        cut[:fade_in] *= np.linspace(0, 1, fade_in)[:, None]
+        cut[-fade_out:] *= (np.linspace(1, 0, fade_out) ** 1.5)[:, None]
+        encode(with_pip(cut), f"{folder}/preview.mp3")
+        note = f"lufs {lufs:.1f} gain {20 * math.log10(gain):.1f}dB " + str({f: os.path.getsize(f"{folder}/{f}") // 1024 for f in ("backing.mp3", "preview.mp3")})
+    with open(f"{folder}/song.json", "w") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    return summarize(data), f"{meta['id']}: {data['length']:.0f}s {note}\n   {describe(charts)}"
 
 
 def interface(args):
@@ -296,26 +341,37 @@ def interface(args):
 
 
 def save_index(path, songs):
-    for p in PIECES:
+    for p in SONGS:
         if p["id"] in songs:
             songs[p["id"]]["v"] = fingerprint(*(f"{OUT}/{p['id']}/{name}" for name in ("song.json", "backing.mp3", "preview.mp3")))
     piano = f"{OUT}/piano"
     shared = fingerprint(*(f"{piano}/{name}" for name in sorted(os.listdir(piano))))
     with open(path, "w") as f:
-        json.dump(dict(piano=shared, songs=[songs[p["id"]] for p in PIECES if p["id"] in songs]), f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(dict(piano=shared, songs=[songs[p["id"]] for p in SONGS if p["id"] in songs]), f, ensure_ascii=False, separators=(",", ":"))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scores", required=True)
     ap.add_argument("--piano")
+    ap.add_argument("--recordings")
     ap.add_argument("--qa")
     ap.add_argument("--charts", action="store_true")
     ap.add_argument("songs", nargs="*")
     args = ap.parse_args()
-    todo = [p for p in PIECES if not args.songs or p["id"] in args.songs]
+    todo = [p for p in SONGS if not args.songs or p["id"] in args.songs]
     index = f"{OUT}/library.json"
     old = {s["id"]: s for s in json.load(open(index))["songs"]} if os.path.exists(index) else {}
+    recorded = [p for p in todo if "cut" in p]
+    todo = [p for p in todo if "cut" not in p]
+    if args.recordings:
+        with ProcessPoolExecutor(5) as pool:
+            for p, (summary, report) in zip(recorded, pool.map(record, recorded, [args] * len(recorded))):
+                old[p["id"]] = summary
+                print(report)
+        save_index(index, old)
+        if not args.piano:
+            return
     if args.charts:
         for p in todo:
             old[p["id"]]["stars"], report = rechart(p, args)

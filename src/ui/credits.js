@@ -4,8 +4,12 @@ export function creditsDialog(songs) {
   const link = (text, href) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
   const node = dialog('credits',
     h('header', h('h2', 'credits'), h('button.quiet', { type: 'button', onclick: () => node.close() }, 'done')),
+    h('h3', 'recordings'),
+    h('p.fine', 'Music provided by NoCopyrightSounds. These are the original releases, each from its opening to the end of its first drop.'),
+    h('ul', songs.filter((s) => s.recording).map(({ title, composer, source }) => h('li',
+      h('strong', `${composer}, ${title}`), h('span', link('NCS release', source.url), '.')))),
     h('h3', 'scores'),
-    h('ul', songs.map(({ title, composer, source }) => h('li',
+    h('ul', songs.filter((s) => !s.recording).map(({ title, composer, source }) => h('li',
       h('strong', `${title}, ${composer}`),
       h('span', link(source.site ?? 'Mutopia Project', source.url), `, ${source.by ?? (source.site ? 'arranged' : 'typeset')} by ${source.editor}. `,
         source.licenseUrl ? link(source.license, source.licenseUrl) : source.license, '.')))),

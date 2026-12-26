@@ -25,6 +25,23 @@ If you run early or late, the results screen says by how much and can correct it
 
 ## The music
 
+**NCS releases**
+
+| Song | Artist | easy | normal | hard |
+| --- | --- | --- | --- | --- |
+| On & On | Cartoon, Jéja feat. Daniel Levi | 3 | 4 | 7 |
+| Cradles | Sub Urban | 3 | 4 | 6 |
+| Fearless Pt. II | Lost Sky x Chris Linton | 3 | 6 | 7 |
+| Mortals | Warriyo feat. Laura Brehm | 3 | 5 | 7 |
+| Invincible | DEAF KEV | 2 | 3 | 5 |
+| Feel Good | Syn Cole | 3 | 4 | 6 |
+| Dreams Pt. II | Lost Sky feat. Sara Skinner | 3 | 4 | 8 |
+| Stronger | Prismo | 3 | 4 | 6 |
+| Everything | Diamond Eyes | 3 | 4 | 7 |
+| Firefly | Jim Yosef | 3 | 4 | 7 |
+
+These are the original recordings, each played from its opening to the end of its first drop. Music provided by [NoCopyrightSounds](https://ncs.io).
+
 **Popular songs**
 
 | Song | Composer | Played here | easy | normal | hard |
@@ -88,7 +105,7 @@ If you run early or late, the results screen says by how much and can correct it
 | Waltz in C♯ minor | Chopin | Excerpt of all three themes | 2 | 6 | 8 |
 | Arabesque No. 1 | Debussy | The first section and the ending | 2 | 5 | 8 |
 
-The notes come from published editions and from piano arrangements their authors released for free use, and the sound is a sampled Yamaha C5 grand. The popular songs are in the public domain in the United States, but some are still protected in other countries. Sources and licenses are in [CREDITS.md](CREDITS.md).
+The notes of the popular songs and classics come from published editions and from piano arrangements their authors released for free use, and the sound is a sampled Yamaha C5 grand. Those popular songs are in the public domain in the United States, but some are still protected in other countries. Sources and licenses are in [CREDITS.md](CREDITS.md).
 
 ![Choosing a piece: each melody is drawn as a ring](media/library.webp)
 
@@ -101,6 +118,8 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 **The audio clock is in charge.** Song position is always derived from `AudioContext.currentTime`, never counted in frames. Input events carry the browser's own timestamps, which are mapped onto the audio clock and corrected for output latency and personal calibration. Frame rate can change how the game looks but not how it is judged. The picture is drawn a moment ahead, to make up for the time a frame takes to reach the screen.
 
 **You play the melody.** Each piece ships as a rendered accompaniment, and its melody is played live on a bank of recorded piano notes that every piece shares. Hitting a key plays its own note at once, and any melody notes between keys follow in musical time. When the sound is known to reach you late, notes start on time instead of waiting for the key, and a missed one is damped. Both go through the same live room reverb, so they sound like one piano.
+
+**A recording plays as it was released.** The NCS songs skip the piano and the room reverb: the track itself carries on, and a press lights the note you caught. `tools/listen.py` hears where the lead, the kick and the snare strike on the track's own beat, and `tools/recordings.py` turns that into charts.
 
 **Drawing is raw WebGL 2.** There is no rendering library. Keys are signed distance fields shaded as frosted resin, ribbons are strips that know their distance from their own spine, and the ring is one instanced curve. Springs are solved exactly, so motion is identical at any frame rate and can be interrupted at any moment. Effects come from fixed pools.
 
@@ -147,11 +166,17 @@ Add `?song=moonlight&level=hard` to open on a piece, or `?auto` to watch the gam
 
 ### Rebuilding the music
 
-The rendered audio is committed, so this is only needed to change an arrangement. It needs Python 3.12, ffmpeg and the FLAC samples of [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) (about 800 MB).
+The rendered piano audio is committed, so this is only needed to change an arrangement. It needs Python 3.12, ffmpeg and the FLAC samples of [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) (about 800 MB).
 
 ```bash
 pip install -r tools/requirements.txt
 python tools/build.py --scores tools/scores --piano path/to/samples
+```
+
+The NCS recordings are not in this repository, only their charts. To play them in your own build, get permission for the tracks, save each one as `recordings/<song id>.mp3` and run:
+
+```bash
+python tools/build.py --scores tools/scores --recordings recordings
 ```
 
 ```

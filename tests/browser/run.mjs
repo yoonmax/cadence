@@ -14,7 +14,7 @@ const tests = {
     await page.click('.begin');
     await wait(900);
     assert.equal((await state(page)).screen, 'library');
-    assert.equal(await page.locator('.song').count(), 53);
+    assert.equal(await page.locator('.song').count(), 63);
     await page.click('[data-song="ode-to-joy"]');
     await page.click('.level:nth-child(1)');
     assert.match(await page.textContent('.work'), /Symphony No\. 9/);
@@ -192,7 +192,7 @@ const tests = {
     return `audio within ${Math.abs(lag).toFixed(2)} ms of the transport after resuming`;
   }],
 
-  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62], ['la-campanella', 90], ['rachmaninoff-g-minor', 25], ['summer-storm', 95], ['pathetique-third', 99], ['rachmaninoff-c-sharp-minor', 81], ['raindrop-prelude', 58]].map(([song, from]) => [
+  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62], ['la-campanella', 90], ['rachmaninoff-g-minor', 25], ['summer-storm', 95], ['pathetique-third', 99], ['rachmaninoff-c-sharp-minor', 81], ['raindrop-prelude', 58], ['dreams-pt-2', 67], ['stronger', 63], ['cradles', 49]].map(([song, from]) => [
     `${song} stays clear of clipping in its loudest passage with every volume at full`, [{ query: '?test&auto' }, async (page) => {
       await performFrom(page, song, 'hard', from);
       await wait(600);
@@ -328,6 +328,19 @@ const tests = {
     assert.equal(asked.length, before, 'nothing was fetched twice');
   }],
 
+  'a recording plays as released, in time, and a press adds no sound of its own': [{}, async (page) => {
+    await performFrom(page, 'on-and-on', 'hard', 50);
+    await startBot(page, 0);
+    await wait(3500);
+    const { counts } = await state(page);
+    assert.ok(counts.perfect >= 8 && counts.miss <= 1, JSON.stringify(counts));
+    assert.equal(await page.evaluate(() => window.cadence.engine.voices.size), 0);
+    const lag = await alignment(page, 'finished');
+    assert.ok(Math.abs(lag) < 1, `the recording is ${lag} ms from the transport`);
+    await shot(page, 'recording');
+    return `${counts.perfect} perfect, recording within ${Math.abs(lag).toFixed(2)} ms of the transport`;
+  }],
+
   'leaving the tab pauses the music': [{}, async (page) => {
     await performFrom(page, 'fur-elise', 'normal', 10);
     await wait(900);
@@ -348,9 +361,9 @@ const tests = {
 };
 
 // How far the sounding accompaniment is from where the transport says it should be, in ms.
-async function alignment(page) {
+async function alignment(page, bus = 'music') {
   await page.evaluate(() => { window.cadence.engine.notes.gain.value = 0; });
-  await record(page, 2.2, 'music');
+  await record(page, 2.2, bus);
   return page.evaluate(() => {
     const { session } = window.cadence;
     const { start, mono, rate } = window.recording;

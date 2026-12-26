@@ -2,6 +2,25 @@
 
 The code is MIT licensed. The music, recordings and typeface below belong to the people named here and keep their own terms.
 
+## NCS releases
+
+Music provided by [NoCopyrightSounds](https://ncs.io). The recordings belong to their artists and NCS and are used with permission. They are not covered by this project's license and are not included in the repository.
+
+| Song | Artist | Release |
+| --- | --- | --- |
+| On & On [NCS Release], 2015 | Cartoon, Jéja feat. Daniel Levi | [ncs.io/onandon](https://ncs.io/onandon) |
+| Cradles [NCS Release], 2019 | Sub Urban | [ncs.io/Cradles](https://ncs.io/Cradles) |
+| Fearless Pt. II [NCS Release], 2017 | Lost Sky x Chris Linton | [ncs.io/Fearless2](https://ncs.io/Fearless2) |
+| Mortals [NCS Release], 2016 | Warriyo feat. Laura Brehm | [ncs.io/mortals](https://ncs.io/mortals) |
+| Invincible [NCS Release], 2015 | DEAF KEV | [ncs.io/invincible](https://ncs.io/invincible) |
+| Feel Good [NCS Release], 2016 | Syn Cole | [ncs.io/feelgood](https://ncs.io/feelgood) |
+| Dreams Pt. II [NCS Release], 2018 | Lost Sky feat. Sara Skinner | [ncs.io/Dreams2](https://ncs.io/Dreams2) |
+| Stronger [NCS Release], 2017 | Prismo | [ncs.io/Stronger](https://ncs.io/Stronger) |
+| Everything [NCS Release], 2018 | Diamond Eyes | [ncs.io/Everything](https://ncs.io/Everything) |
+| Firefly [NCS Release], 2015 | Jim Yosef | [ncs.io/jyfirefly](https://ncs.io/jyfirefly) |
+
+Changes made: each track is played from its opening to the end of its first drop, with a short fade, at a lower volume. The charts were made for this game.
+
 ## Popular songs
 
 The arrangements were released by the people named here through MuseScore, and reached this project through [PDMX](https://zenodo.org/records/15571083), a collection of public domain scores by Phillip Long, Zachary Novack, Taylor Berg-Kirkpatrick and Julian McAuley ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

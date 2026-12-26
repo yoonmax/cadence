@@ -9,6 +9,7 @@ const NOW = 0.004;
 // Owns the audio graph:  backing ─┐
 //                        notes  ──┼─> room + dry ─> limiter ─> speakers
 //                        effects ─┘
+// A finished recording already has its own space around it, so it skips the room.
 export class AudioEngine {
   constructor(settings, versions = {}) {
     this.settings = settings;
@@ -65,7 +66,7 @@ export class AudioEngine {
     this.music = bus(this.settings.music, 1);
     this.notes = bus(this.settings.notes, 1);
     this.effects = bus(this.settings.effects, 0.35);
-    this.dryPreview = bus(this.settings.music, 0);
+    this.finished = bus(this.settings.music, 0);
   }
 
   fetchShared() {
@@ -88,7 +89,7 @@ export class AudioEngine {
     this.settings[name] = value;
     if (!this.ctx) return;
     this[name].gain.setTargetAtTime(value, this.ctx.currentTime, 0.02);
-    if (name === 'music') this.dryPreview.gain.setTargetAtTime(value, this.ctx.currentTime, 0.02);
+    if (name === 'music') this.finished.gain.setTargetAtTime(value, this.ctx.currentTime, 0.02);
   }
 
   effect(name, { level = 1, at = 0, rate = 1 } = {}) {
@@ -114,7 +115,8 @@ export class AudioEngine {
     const job = { id, control, report: () => {} };
     let backing = 0;
     let piano = 0;
-    const report = () => job.report(backing * 0.6 + piano * 0.4);
+    let share = 0.4;
+    const report = () => job.report(backing * (1 - share) + piano * share);
     const accompaniment = download(this.url(`${id}/backing.mp3`), {
       signal,
       onProgress: (p) => {
@@ -125,6 +127,7 @@ export class AudioEngine {
     const chart = loadJson(this.url(`${id}/song.json`), { signal });
     const keys = chart.then(({ samples }) => {
       let done = 0;
+      if (!samples.length) share = 0;
       return Promise.all(samples.map(async (name) => {
         const bytes = this.samples.has(name) ? null : await download(this.url(`piano/${name}.mp3`), { signal });
         done += 1;
@@ -193,11 +196,11 @@ export class AudioEngine {
   }
 
   // Starts the accompaniment so that song position `position` sounds at audio time `at`.
-  startBacking(clip, at, position, fade = 0.02) {
+  startBacking(clip, at, position, fade = 0.02, bus = this.music) {
     this.stopBacking(0.02);
     const source = new AudioBufferSourceNode(this.ctx, { buffer: clip.buffer });
     const gain = new GainNode(this.ctx, { gain: 0 });
-    source.connect(gain).connect(this.music);
+    source.connect(gain).connect(bus);
     const when = position < 0 ? at - position : at;
     const from = Math.max(position, 0);
     gain.gain.setValueAtTime(0, when);
@@ -287,7 +290,7 @@ export class AudioEngine {
     if (this.preview !== token) return;
     const source = new AudioBufferSourceNode(this.ctx, { buffer: clip.buffer });
     const gain = new GainNode(this.ctx, { gain: 0 });
-    source.connect(gain).connect(this.dryPreview);
+    source.connect(gain).connect(this.finished);
     gain.gain.setTargetAtTime(0.75, this.ctx.currentTime, 0.12);
     source.start(0, clip.start);
     source.onended = () => {
