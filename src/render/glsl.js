@@ -32,8 +32,8 @@ vec2 seen(vec2 px) { return (vec2(px.x, size.y - px.y) - size * 0.5) / size.y; }
 // 0 outside the playfield, 1 in its middle columns, feathered. p is in CSS pixels, y down.
 float veil(vec2 px) {
   if (field.z < 1.0) return 0.0;
-  float x = 1.0 - smoothstep(0.42, 0.86, abs(px.x - field.x - field.z * 0.5) / field.z);
-  float y = smoothstep(field.y - 80.0, field.y + 60.0, px.y);
+  float x = 1.0 - smoothstep(0.32, 1.15, abs(px.x - field.x - field.z * 0.5) / field.z);
+  float y = smoothstep(field.y - 190.0, field.y + 190.0, px.y);
   return x * y;
 }
 `;

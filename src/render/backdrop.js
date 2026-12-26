@@ -35,7 +35,7 @@ void main() {
     float v = veil(px) * veiled;
     c *= 1.0 - shade * mix(0.62, 1.0, v);
     // A soft ceiling behind the lanes: bright shapes keep their form but never outshine a note.
-    float ceiling = mix(4.0, 0.26, v);
+    float ceiling = mix(4.0, 0.32, v);
     float l = luma(c);
     c *= ceiling / (ceiling + max(l - ceiling * 0.35, 0.0));
     c *= 1.0 - 0.22 * smoothstep(0.55, 1.2, length((uv - 0.5) * vec2(1.15, 1.0)) * 1.6);
