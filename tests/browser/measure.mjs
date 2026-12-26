@@ -40,6 +40,7 @@ async function frames(page, seconds) {
 const server = await serve();
 const instance = await browser();
 const job = process.argv[2];
+const get = (name, fallback) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : fallback);
 
 if (job === 'frames') {
   for (const [name, options, slow] of [
@@ -53,6 +54,32 @@ if (job === 'frames') {
     await wait(700);
     console.log(name, JSON.stringify(await frames(page, 8)));
     await page.context().close();
+  }
+}
+
+// Piece after piece in one page: whatever is still held after the first few is a leak.
+if (job === 'long') {
+  const page = await open(instance, server.url, { query: '?test&auto' });
+  const tools = await page.context().newCDPSession(page);
+  await tools.send('Performance.enable');
+  const held = async () => {
+    await tools.send('HeapProfiler.collectGarbage');
+    const { metrics } = await tools.send('Performance.getMetrics');
+    const of = (name) => metrics.find((m) => m.name === name).value;
+    return `${(of('JSHeapUsedSize') / 1e6).toFixed(1)} MB, ${of('Nodes')} nodes, ${of('JSEventListeners')} listeners`;
+  };
+  const places = get('places', '').split(',').filter(Boolean);
+  const songs = ['fur-elise', 'ode-to-joy', 'gymnopedie', 'cradles', 'turkish-march', 'canon-in-d'];
+  for (let i = 0; i < 18; i += 1) {
+    if (places.length) await page.evaluate((id) => { window.cadence.store.look.env = id; }, places[i % places.length]);
+    await performFrom(page, songs[i % songs.length], 'hard', 20);
+    await wait(1200);
+    await page.evaluate(() => {
+      const { session, engine } = window.cadence;
+      session.transport.start(engine.ctx.currentTime + 0.1, session.end - 0.3);
+    });
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 20000 });
+    if (i % 3 === 2) console.log(`after ${i + 1} performances: ${await held()}`);
   }
 }
 
