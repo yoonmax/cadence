@@ -155,3 +155,23 @@ describe('scoring', () => {
     expect(WINDOWS).toEqual({ perfect: 0.045, great: 0.095, good: 0.15 });
   });
 });
+
+describe('part of a chart', () => {
+  const notes = [note(1, 0), note(2, 0), note(3, 1), note(4, 1)];
+  it('judges only the range and keeps the indexes of the whole', () => {
+    const judge = new Judge(notes, { first: 1, end: 3 });
+    expect([0, 1, 2, 3].map((i) => judge.isWaiting(i))).toEqual([false, true, true, false]);
+    expect(only(judge.press(0, 2), 'hit')[0].index).toBe(1);
+    expect(only(judge.advance(99), 'miss').map((e) => e.index)).toEqual([2]);
+    expect(judge.finished).toBe(true);
+  });
+});
+
+describe('the order events came due', () => {
+  it('sorts a late look at several lanes by time', () => {
+    const judge = new Judge([note(3, 0), note(1, 2), note(0.5, 1, 0.2)]);
+    judge.press(1, 0.5);
+    const events = judge.order(judge.advance(9), 9);
+    expect(events.map((e) => [e.type, e.index])).toEqual([['holdEnd', 2], ['miss', 1], ['miss', 0]]);
+  });
+});

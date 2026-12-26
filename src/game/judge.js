@@ -9,19 +9,23 @@ const HOLDING = 1;
 const DONE = 2;
 
 export class Judge {
-  constructor(notes, { windows = WINDOWS, leniency = 1 } = {}) {
+  // `first` to `end` judges part of a chart while indexes stay those of the whole.
+  constructor(notes, { windows = WINDOWS, leniency = 1, first = 0, end = notes.length } = {}) {
     this.notes = notes;
     this.windows = {
       perfect: windows.perfect * leniency,
       great: windows.great * leniency,
       good: windows.good * leniency,
     };
-    this.state = new Uint8Array(notes.length);
+    this.state = new Uint8Array(notes.length).fill(DONE);
     this.lanes = [[], [], [], []];
-    notes.forEach((note, i) => this.lanes[note.lane].push(i));
+    for (let i = first; i < end; i += 1) {
+      this.state[i] = WAITING;
+      this.lanes[notes[i].lane].push(i);
+    }
     this.next = [0, 0, 0, 0];
     this.holding = [-1, -1, -1, -1];
-    this.remaining = notes.length;
+    this.remaining = end - first;
   }
 
   grade(delta) {
@@ -100,6 +104,17 @@ export class Judge {
       }
     }
     return events;
+  }
+
+  // Puts the events of one judgement in the order they came due, for rules where order matters.
+  order(events, time) {
+    return events.sort((a, b) => this.due(a, time) - this.due(b, time));
+  }
+
+  due({ type, note }, time) {
+    if (type === 'miss') return Math.min(note.time + this.windows.good, time);
+    if (type === 'holdEnd') return Math.min(note.time + note.duration, time);
+    return time;
   }
 
   miss(index, events) {

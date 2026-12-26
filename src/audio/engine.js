@@ -205,13 +205,14 @@ export class AudioEngine {
   }
 
   // Starts the accompaniment so that song position `position` sounds at audio time `at`.
-  startBacking(clip, at, position, fade = 0.02, bus = this.music) {
+  // A clip already slowed to `rate` lasts 1 / rate times as long, so positions in it do too.
+  startBacking(clip, at, position, fade = 0.02, bus = this.music, rate = 1) {
     this.stopBacking(0.02);
     const source = new AudioBufferSourceNode(this.ctx, { buffer: clip.buffer });
     const gain = new GainNode(this.ctx, { gain: 0 });
     source.connect(gain).connect(bus);
-    const when = position < 0 ? at - position : at;
-    const from = Math.max(position, 0);
+    const when = position < 0 ? at - position / rate : at;
+    const from = Math.max(position, 0) / rate;
     gain.gain.setValueAtTime(0, when);
     gain.gain.linearRampToValueAtTime(1, when + fade);
     source.start(when, clip.start + from);

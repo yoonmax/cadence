@@ -148,3 +148,55 @@ describe('calibration', () => {
     expect(judge().press(0, tap - 0.08)[0].grade).toBe('perfect');
   });
 });
+
+describe('at another speed', () => {
+  const rolling = (rate, latency = 0.05) => {
+    const r = rig({ latency });
+    r.clock.sample();
+    r.transport.rate = rate;
+    r.transport.start(r.ctx.currentTime + 1, 4);
+    return r;
+  };
+
+  it.each([0.5, 0.75, 1, 1.5])('runs %f song seconds to each real one, less latency', (rate) => {
+    const r = rolling(rate);
+    r.frames(3, 60);
+    expect(r.transport.heardAt(r.now())).toBeCloseTo(4 + 1.95 * rate, 2);
+    expect(r.transport.songTimeAt(r.transport.audioTimeOf(7.25))).toBeCloseTo(7.25, 9);
+    expect(r.transport.audioTimeOf(4)).toBeCloseTo(1, 2);
+  });
+
+  it('holds its place through pause and resume', () => {
+    const r = rolling(0.5);
+    r.frames(3, 60);
+    const held = r.transport.pause();
+    r.frames(2, 60);
+    expect(r.transport.heardAt(r.now())).toBe(held);
+    r.transport.start(r.ctx.currentTime + 0.2, held);
+    r.frames(1.25, 60);
+    expect(r.transport.heardAt(r.now())).toBeCloseTo(held + 0.5, 2);
+  });
+
+  it('changes speed without a jump, and only once the change is heard', () => {
+    const r = rolling(1, 0.1);
+    r.frames(3, 60);
+    const before = r.transport.heardAt(r.now());
+    const at = r.ctx.currentTime;
+    const scheduled = r.transport.songTimeAt(at);
+    r.transport.rate = 0.5;
+    expect(r.transport.heardAt(r.now())).toBeCloseTo(before, 3);
+    expect(r.transport.songTimeAt(at)).toBeCloseTo(scheduled, 9);
+    expect(r.transport.audioTimeOf(before)).toBeCloseTo(r.transport.priorOrigin + before, 9);
+    r.frames(2, 60);
+    // A tenth of a second of the old speed was still on its way to the speakers.
+    expect(r.transport.heardAt(r.now())).toBeCloseTo(before + 0.1 + 1.9 * 0.5, 2);
+    expect(r.transport.songTimeAt(r.transport.audioTimeOf(scheduled + 1))).toBeCloseTo(scheduled + 1, 9);
+  });
+
+  it('takes a new speed while stopped from the next start', () => {
+    const r = rig();
+    r.transport.rate = 0.6;
+    r.transport.start(10, 2);
+    expect(r.transport.songTimeAt(11)).toBeCloseTo(2.6, 9);
+  });
+});

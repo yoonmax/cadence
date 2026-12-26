@@ -46,17 +46,46 @@ function readLatency(ctx) {
   return Math.min(Math.max(value, 0), 0.35);
 }
 
+// Song position runs `rate` song seconds to every real one, so practice can slow a piece down.
+// Output latency is real time: it is taken off the audio clock before the rate is applied.
 export class Transport {
   constructor(clock) {
     this.clock = clock;
     this.running = false;
-    this.origin = 0;
+    this.origin = 0;      // audio time at which the song's zero sounds
     this.held = 0;
+    this.speed = 1;
+    // A change of rate is heard only once it reaches the speakers; until then the old one applies.
+    this.since = -Infinity;
+    this.priorOrigin = 0;
+    this.priorSpeed = 1;
+  }
+
+  get rate() {
+    return this.speed;
+  }
+
+  set rate(value) {
+    this.setRate(value);
+  }
+
+  // From audio time `at` the song moves at the new rate, without jumping.
+  setRate(rate, at = this.clock.ctx.currentTime) {
+    if (!(rate > 0) || rate === this.speed) return;
+    if (this.running) {
+      const position = this.songTimeAt(at);
+      this.priorOrigin = this.origin;
+      this.priorSpeed = this.speed;
+      this.since = at;
+      this.origin = at - position / rate;
+    }
+    this.speed = rate;
   }
 
   // Song position `position` will be reached at audio time `at`.
   start(at, position = 0) {
-    this.origin = at - position;
+    this.origin = at - position / this.speed;
+    this.since = -Infinity;
     this.running = true;
   }
 
@@ -68,14 +97,16 @@ export class Transport {
 
   // Where the listener is in the song at a page timestamp.
   heardAt(pageMs) {
-    return this.running ? this.clock.heardTimeAt(pageMs) - this.origin : this.held;
+    return this.running ? this.songTimeAt(this.clock.heardTimeAt(pageMs)) : this.held;
   }
 
   songTimeAt(audioTime) {
-    return audioTime - this.origin;
+    if (audioTime < this.since) return (audioTime - this.priorOrigin) * this.priorSpeed;
+    return (audioTime - this.origin) * this.speed;
   }
 
   audioTimeOf(songTime) {
-    return this.origin + songTime;
+    if (songTime < (this.since - this.origin) * this.speed) return this.priorOrigin + songTime / this.priorSpeed;
+    return this.origin + songTime / this.speed;
   }
 }

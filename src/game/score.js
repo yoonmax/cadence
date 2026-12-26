@@ -86,3 +86,44 @@ export class Score {
     };
   }
 }
+
+// Survival: light that mistakes drain and clean playing slowly restores. Kept in thousandths
+// so that ten misses are exactly ten misses.
+export const HEALTH = { full: 1000, perfect: 8, great: 4, good: 0, miss: -100, slip: -50, dropped: -50 };
+
+export class Health {
+  constructor() {
+    this.units = HEALTH.full;
+  }
+
+  apply(event) {
+    let change = 0;
+    if (event.type === 'hit') change = HEALTH[event.grade];
+    else if (event.type === 'miss') change = HEALTH.miss;
+    else if (event.type === 'stray' && event.slip) change = HEALTH.slip;
+    else if (event.type === 'holdEnd' && event.held < 0.5) change = HEALTH.dropped;
+    this.units = Math.min(Math.max(this.units + change, 0), HEALTH.full);
+  }
+
+  get value() {
+    return this.units / HEALTH.full;
+  }
+
+  get fallen() {
+    return this.units === 0;
+  }
+}
+
+// Counts one event unless the run has already ended. Live play and replays both come through
+// here, so they can never disagree about where a run stopped.
+export function tally(score, health, event) {
+  if (health?.fallen) return false;
+  score.apply(event);
+  health?.apply(event);
+  return true;
+}
+
+export function summarise(score, health) {
+  const summary = score.summary();
+  return health ? { ...summary, fell: health.fallen, health: health.value } : summary;
+}
