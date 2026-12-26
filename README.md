@@ -2,7 +2,7 @@
 
 A minimalist rhythm game that turns familiar melodies into flowing light, tactile interactions, and precise musical timing.
 
-**[Play it in your browser](https://cadence-game-green.vercel.app)**
+**[Play it in your browser](https://play-cadence.vercel.app)**
 
 ![Gameplay: notes of light travel down four strings and land on frosted keys](media/gameplay-loop.webp)
 
