@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { browser, open, performFrom, record, serve, startBot, state } from './helpers.mjs';
 
@@ -290,6 +291,25 @@ const tests = {
     await wait(200);
     assert.equal(await page.locator('.duel[open]').count(), 0);
     return `${first.score} points in ${first.bytes} bytes, link of ${first.link.length} characters`;
+  }],
+
+  'the best moment of a performance becomes a short film': [{}, async (page) => {
+    await performFrom(page, 'ode-to-joy', 'easy', 66, {}, true);
+    await startBot(page, 0);
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 20000 });
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 40000 }),
+      page.evaluate(() => { window.cadence.film(window.cadence.outcome); }),
+    ]);
+    const file = `${OUT}/${download.suggestedFilename()}`;
+    await download.saveAs(file);
+    const [{ width, height }, sound] = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height', '-of', 'json', file])).streams
+      .sort((a, b) => (a.codec_type < b.codec_type ? 1 : -1));
+    const length = Number(String(execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v', '-f', 'null', '-progress', '-', '-'])).match(/out_time_us=(\d+)/g).at(-1).split('=')[1]) / 1e6;
+    assert.ok(width >= 1440 && height >= 900 && sound?.codec_type === 'audio', `${width}x${height}`);
+    assert.ok(length > 13 && length < 17, `${length} s`);
+    assert.equal((await state(page)).screen, 'results');
+    return `${length.toFixed(1)} s at ${width}x${height}`;
   }],
 
   'practice loops a section at another speed and keeps no score': [{}, async (page) => {

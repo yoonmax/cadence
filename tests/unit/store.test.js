@@ -64,3 +64,43 @@ describe('store', () => {
     expect(store.save()).toBe(true);
   });
 });
+
+describe('carrying a save elsewhere', () => {
+  const shelf = () => {
+    const map = new Map();
+    return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
+  };
+  const result = { score: 900, accuracy: 0.95, rank: 'A', maxCombo: 40, fullCombo: false };
+
+  it('restores on another device exactly what was backed up', () => {
+    const here = new Store(shelf());
+    here.settings.speed = 1.25;
+    here.record('fur-elise', 'hard', result);
+    here.favor('fur-elise');
+    const there = new Store(shelf());
+    there.restore(here.backup());
+    expect(there.bestFor('fur-elise', 'hard')).toEqual(result);
+    expect(there.settings.speed).toBe(1.25);
+    expect(there.favorites).toEqual(['fur-elise']);
+  });
+
+  it('refuses anything else and changes nothing', () => {
+    const store = new Store(shelf());
+    store.record('fur-elise', 'hard', result);
+    for (const text of ['', 'null', '[]', '{}', '{"cadence":"save"}', '{"cadence":"save","save":[]}', '{"cadence":"save","save":{"version":99,"settings":{}}}']) {
+      expect(() => store.restore(text)).toThrow(/cadence/);
+    }
+    expect(store.bestFor('fur-elise', 'hard')).toEqual(result);
+  });
+
+  it('forgets scores but keeps settings unless asked for both', () => {
+    const store = new Store(shelf());
+    store.settings.speed = 1.3;
+    store.record('fur-elise', 'hard', result);
+    store.forget();
+    expect(store.bestFor('fur-elise', 'hard')).toBe(null);
+    expect(store.settings.speed).toBe(1.3);
+    store.forget(true);
+    expect(store.settings.speed).toBe(1);
+  });
+});

@@ -37,6 +37,11 @@ const names = (value) => (Array.isArray(value) ? value.filter((x) => typeof x ==
 export class Store {
   constructor(storage = safeStorage()) {
     this.storage = storage;
+    this.read();
+  }
+
+  read() {
+    const { storage } = this;
     let raw = null;
     let saved = {};
     try {
@@ -75,17 +80,59 @@ export class Store {
     }
   }
 
+  pack() {
+    const { settings, look, presets, best, earlier, ranks, runs, progress, favorites, playlists, recent, taught, introduced, last } = this;
+    return JSON.stringify({
+      version: VERSION, charts: CHARTS, settings, look, presets, best, earlier, ranks, runs, progress, favorites, playlists, recent, taught, introduced, last,
+    });
+  }
+
   save() {
     try {
-      const { settings, look, presets, best, earlier, ranks, runs, progress, favorites, playlists, recent, taught, introduced, last } = this;
-      this.storage?.setItem(KEY, JSON.stringify({
-        version: VERSION, charts: CHARTS, settings, look, presets, best, earlier, ranks, runs, progress, favorites, playlists, recent, taught, introduced, last,
-      }));
+      this.storage?.setItem(KEY, this.pack());
       return true;
     } catch {
       // Private browsing may refuse storage; the game stays playable without it.
       return false;
     }
+  }
+
+  // Everything here as text, to keep somewhere or carry to another device.
+  backup() {
+    return JSON.stringify({ cadence: 'save', at: new Date().toISOString(), save: JSON.parse(this.pack()) }, null, 1);
+  }
+
+  // Replaces this save with one made by `backup`. Anything else is refused and changes nothing.
+  // The page should be reloaded afterwards.
+  restore(text) {
+    let given;
+    try {
+      given = JSON.parse(text);
+    } catch {
+      throw new Error('this file is not a cadence save');
+    }
+    if (given?.cadence !== 'save' || !isObject(given.save) || !isObject(given.save.settings)) throw new Error('this file is not a cadence save');
+    if (given.save.version > VERSION) throw new Error('this save comes from a newer version of cadence');
+    if (!this.storage) throw new Error('this browser does not let cadence keep anything');
+    const before = this.storage.getItem(KEY);
+    try {
+      this.storage.setItem(KEY, JSON.stringify(given.save));
+      this.read();
+    } catch {
+      if (before === null) this.storage.removeItem(KEY);
+      else this.storage.setItem(KEY, before);
+      this.read();
+      throw new Error('this save could not be read');
+    }
+  }
+
+  // Forgets scores and progress, or, with `all`, settings and appearance too.
+  forget(all = false) {
+    const { settings, look, presets, introduced, taught } = this;
+    this.storage?.removeItem(KEY);
+    this.read();
+    if (!all) Object.assign(this, { settings, look, presets, introduced, taught });
+    this.save();
   }
 
   // How late the sound arrives. Picture and judging both follow it.

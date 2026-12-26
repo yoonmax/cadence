@@ -38,6 +38,8 @@ void main() {
     float ceiling = mix(4.0, 0.32, v);
     float l = luma(c);
     c *= ceiling / (ceiling + max(l - ceiling * 0.35, 0.0));
+    // Warm light dimmed on its own turns to mud, so it falls toward the night's blue instead.
+    c = mix(c, luma(c) * vec3(0.8, 0.98, 1.36), v * 0.55);
     c *= 1.0 - 0.22 * smoothstep(0.55, 1.2, length((uv - 0.5) * vec2(1.15, 1.0)) * 1.6);
     c = mix(c, raw, plain);
   }

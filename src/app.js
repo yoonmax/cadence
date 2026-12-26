@@ -23,6 +23,7 @@ import { Library } from './ui/library.js';
 import { Results } from './ui/results.js';
 import { Notices } from './ui/notice.js';
 import { Settings } from './ui/settings.js';
+import { Film, bestMoment, canRecord } from './clip.js';
 import { giveTouch } from './ui/touch.js';
 import { download, share } from './share.js';
 
@@ -87,6 +88,7 @@ export class App {
       play: (entry, level, how) => this.play(entry, level, how),
       watch: (replay) => this.watch(replay),
       challenge: (replay) => this.challenge(replay),
+      clip: canRecord() ? (outcome) => this.film(outcome) : null,
       gatherOwn: () => this.gatherOwn(),
       say: (text) => this.say(text),
       notice: (item) => this.notices.add(item),
@@ -382,6 +384,42 @@ export class App {
     this.play(info, replay.level, { replay });
   }
 
+  // Films the best moment of a performance. NCS recordings and the player's own music stay
+  // out of the clip: only the piano pieces are ours to pass on with their sound.
+  film(outcome) {
+    const { info, level, replay, events, song } = outcome;
+    this.outcome = outcome;
+    this.play(info, level, { replay, clip: bestMoment(events, song.duration) });
+  }
+
+  roll() {
+    const { info, how: { clip } } = this.current;
+    const heard = !info.recording && info.shelf !== 'yours';
+    this.reel = new Film(this.stage.renderer.canvas, this.engine.ctx, heard ? this.engine.limiter : null);
+    this.reel.heard = heard;
+    this.session.join(clip.from);
+    this.reel.start();
+  }
+
+  async cut() {
+    const { info, how: { clip } } = this.current;
+    const { reel } = this;
+    const whole = this.session && this.session.transport.songTimeAt(this.engine.ctx.currentTime) >= clip.from + clip.seconds - 0.5;
+    this.reel = null;
+    const film = reel.stop();
+    if (!whole) return;
+    this.dropSession();
+    this.showResults(this.outcome, true);
+    try {
+      const file = new File([await film], `cadence-${info.id}.${reel.suffix}`, { type: reel.type.split(';')[0] });
+      const what = await share({ files: [file], title: 'cadence.', text: info.title });
+      if (what === 'saved') this.notices.add({ title: 'clip saved', line: reel.heard ? 'fifteen seconds of your best moment' : 'without sound, because this recording is not ours to share' });
+    } catch (error) {
+      console.error(error);
+      this.notices.add({ title: 'the clip could not be made', line: 'your performance is untouched' });
+    }
+  }
+
   async challenge(replay) {
     try {
       const url = toLink(replay);
@@ -439,6 +477,7 @@ export class App {
     this.startTimer = setTimeout(() => {
       if (this.session !== session || session.phase !== 'waiting' || this.paused.open) return;
       if (document.hidden || !this.engine.ready) this.pause();
+      else if (this.current.how.clip) this.roll();
       else session.begin();
     }, 900);
   }
@@ -523,6 +562,11 @@ export class App {
 
   pause() {
     if (this.screen !== 'play' || !this.session || this.paused.open) return;
+    if (this.reel) {
+      this.dropSession();
+      this.showResults(this.outcome, true);
+      return;
+    }
     if (this.session.phase === 'playing') this.session.pause();
     else if (this.session.phase !== 'waiting') return;
     this.input.enabled = false;
@@ -658,6 +702,7 @@ export class App {
   }
 
   dropSession() {
+    if (this.reel) this.cut();
     if (this.session?.practice && this.session.passes) this.conductor.practised({ session: this.session, info: this.current.info, level: this.current.level });
     clearTimeout(this.startTimer);
     this.token += 1;
@@ -731,6 +776,7 @@ export class App {
         if (this.session.practice && this.store.settings.metronome && this.session.phase === 'playing') this.metronome.update(this.session);
       }
     }
+    if (this.reel && this.session && time >= this.current.how.clip.from + this.current.how.clip.seconds) this.cut();
     // After a pause the music steps back a moment; ease the picture there instead of jumping.
     if (this.session) {
       const leap = time - (this.shown ?? time);

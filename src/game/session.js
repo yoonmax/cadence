@@ -145,6 +145,23 @@ export class Session {
     this.phase = 'playing';
   }
 
+  // Takes a recording up partway: all that came before is counted, unheard and unseen.
+  join(from) {
+    const { listeners } = this;
+    const at = this.engine.ctx.currentTime + 0.35;
+    this.phase = 'playing';
+    this.transport.start(at, from);
+    this.listeners = Object.fromEntries(Object.keys(listeners).map((name) => [name, () => {}]));
+    this.silent = true;
+    const heard = this.hits.findIndex((e) => e.at >= from);
+    this.heard = heard < 0 ? this.hits.length : heard;
+    this.follow(from);
+    this.voices.clear();
+    this.silent = false;
+    this.listeners = listeners;
+    this.play(at, from, 0.4);
+  }
+
   // One bar of lead-in, then the chosen stretch.
   startPass(at) {
     const pulse = this.song.countPulse;
@@ -332,7 +349,7 @@ export class Session {
   // A press sounds its own note at once; the rest of its phrase follows in musical time.
   // In a recording every note is already there, so a press only lights it.
   sound({ index, note, grade }, scheduled = false, press = this.engine.ctx.currentTime + Math.max(-this.trail, 0)) {
-    if (this.song.recording) return;
+    if (this.song.recording || this.silent) return;
     const mine = [];
     const level = LEVEL[grade];
     for (const id of note.tones) {
