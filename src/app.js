@@ -16,6 +16,8 @@ import { Store } from './store.js';
 import { Calibrate } from './ui/calibrate.js';
 import { creditsDialog } from './ui/credits.js';
 import { duelDialog } from './ui/duel.js';
+import { Editor } from './ui/editor.js';
+import { ImportView } from './ui/import.js';
 import { dialog, h, keyName } from './ui/dom.js';
 import { exportImage } from './ui/export.js';
 import { Hud } from './ui/hud.js';
@@ -169,6 +171,8 @@ export class App {
     this.paused.addEventListener('pointerdown', (e) => e.target === this.paused && e.stopImmediatePropagation(), true);
     this.library.node.append(h('footer.corner', h('button.quiet', { type: 'button', onclick: () => this.settings.open() }, 'settings')));
     this.screens = { menu: this.menu, library: this.library.node, play: this.hud.node, results: this.results.node };
+    this.views = { import: new ImportView(this.shell), editor: new Editor(this.shell) };
+    for (const [name, view] of Object.entries(this.views)) this.screens[name] = view.node;
     root.append(...Object.values(this.screens), this.settings.node, this.calibrate.node, this.credits, this.paused, this.notices.node);
   }
 
@@ -211,6 +215,7 @@ export class App {
     this.stage.resize();
     this.hud.place(this.stage);
     this.results.place(this.stage);
+    this.view?.place?.(this.stage);
   }
 
   settingsChanged() {
@@ -228,6 +233,10 @@ export class App {
   }
 
   go(name) {
+    if (this.view && !this.views[name]) {
+      this.view.hide?.();
+      this.view = null;
+    }
     this.screen = name;
     this.notices.hold(name === 'play');
     for (const [key, node] of Object.entries(this.screens)) {
@@ -289,7 +298,7 @@ export class App {
       return;
     }
     this.engine.stopPreview();
-    this.previewTimer = setTimeout(() => this.screen === 'library' && this.engine.startPreview(song.id), 260);
+    this.previewTimer = setTimeout(() => this.screen === 'library' && this.engine.startPreview(song.id, song.shelf === 'yours'), 260);
   }
 
   // how: { mode, practice, replay, duel, set, run, order }. See Conductor.
@@ -598,16 +607,28 @@ export class App {
   leave() {
     this.paused.close();
     const { how } = this.current;
-    if (how.run?.pieces.length) this.endRun();
+    if (how.from) this.backTo(how.from);
+    else if (how.run?.pieces.length) this.endRun();
     else if (how.replay && this.outcome) {
       this.dropSession();
       this.showResults(this.outcome, true);
     } else this.toLibrary();
   }
 
+  // A playtest goes back to the screen it was started from, as it was left.
+  backTo(name) {
+    this.dropSession();
+    this.screen = name;
+    this.show(name);
+  }
+
   finish(summary) {
     const { info, level, data, clips, how } = this.current;
     const { session } = this;
+    if (how.from) {
+      this.backTo(how.from);
+      return;
+    }
     if (!summary.fell) {
       const close = this.engine.ctx.currentTime;
       for (const [delay, midi, sample, gain] of data.ending) {

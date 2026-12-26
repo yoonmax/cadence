@@ -8,6 +8,30 @@ mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
 
+// Two bars of drums and a wandering tune, over and over, as a wav file.
+function madeUpSong(seconds, bpm, rate = 22050) {
+  const data = Buffer.alloc(44 + seconds * rate * 2);
+  data.write('RIFF', 0);
+  data.writeUInt32LE(data.length - 8, 4);
+  data.write('WAVEfmt ', 8);
+  [[16, 16, 4], [1, 20, 2], [1, 22, 2], [rate, 24, 4], [rate * 2, 28, 4], [2, 32, 2], [16, 34, 2]].forEach(([value, at, size]) => data.writeUIntLE(value, at, size));
+  data.write('data', 36);
+  data.writeUInt32LE(data.length - 44, 40);
+  const beat = 60 / bpm;
+  const tune = [0, 4, 7, 12, 9, 7, 4, 2, 0, 7, 5, 4, 2, 4, 7, 11];
+  for (let i = 0; i < seconds * rate; i += 1) {
+    const t = i / rate;
+    const since = t % beat;
+    const half = t % (beat / 2);
+    const pitch = 330 * 2 ** (tune[Math.floor(t / (beat / 2)) % 16] / 12);
+    const kick = Math.sin(2 * Math.PI * (50 * since + 6 * (1 - Math.exp(-since * 30)))) * Math.exp(-since * 14);
+    const snare = Math.floor(t / beat) % 2 ? (Math.random() * 2 - 1) * Math.exp(-since * 26) : 0;
+    const x = 0.45 * kick + 0.22 * snare + 0.22 * Math.sin(2 * Math.PI * pitch * t) * Math.exp(-half * 7);
+    data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x)) * 32000), 44 + i * 2);
+  }
+  return data;
+}
+
 const tests = {
   'the menu leads to the library, and the library to a performance, by mouse': [{}, async (page) => {
     await wait(1500);
@@ -310,6 +334,39 @@ const tests = {
     assert.ok(length > 13 && length < 17, `${length} s`);
     assert.equal((await state(page)).screen, 'results');
     return `${length.toFixed(1)} s at ${width}x${height}`;
+  }],
+
+  'a song of your own is charted, refined, tried out, kept and played': [{}, async (page) => {
+    await page.evaluate(() => { window.cadence.shell.open('import', {}); });
+    await page.locator('.screen.import input[type=file]').setInputFiles({ name: 'Someone - Something.wav', mimeType: 'audio/wav', buffer: madeUpSong(24, 120) });
+    await page.waitForSelector('.im-confirm:not([hidden])', { timeout: 40000 });
+    const heard = await page.evaluate(() => { const { project } = window.cadence.views.import; return { bpm: project.bpm, title: project.meta.title, notes: project.notes('normal').length }; });
+    assert.ok(Math.abs(heard.bpm - 120) < 1.5 || Math.abs(heard.bpm - 60) < 1 || Math.abs(heard.bpm - 240) < 3, JSON.stringify(heard));
+    assert.equal(heard.title, 'Something');
+    assert.ok(heard.notes > 12, JSON.stringify(heard));
+    await page.locator('.im-actions').getByRole('button', { name: 'refine' }).click();
+    await page.waitForFunction(() => window.cadence.screen === 'editor');
+    await page.evaluate(() => { const { project } = window.cadence.views.editor; project.remove(project.notes().slice(0, 3).map((n) => n.id)); });
+    await page.getByRole('button', { name: 'play from here' }).click();
+    await page.waitForFunction(() => window.cadence.session?.phase === 'playing', null, { timeout: 20000 });
+    await page.keyboard.press('Escape');
+    await page.click('.paused .quiet:last-child');
+    await page.waitForFunction(() => window.cadence.screen === 'editor' && !window.cadence.session);
+    await page.keyboard.press('ControlOrMeta+s');
+    await page.waitForFunction(() => !window.cadence.views.editor.project.dirty);
+    await shot(page, 'editor');
+    await page.locator('.ed-back').click();
+    await page.reload();
+    await page.waitForFunction(() => window.cadence?.songs.some((entry) => entry.shelf === 'yours'), null, { timeout: 20000 });
+    const id = await page.evaluate(() => window.cadence.songs.find((entry) => entry.shelf === 'yours').id);
+    await performFrom(page, id, 'normal', 18, {}, true);
+    assert.equal(await page.evaluate(() => window.cadence.session.notes.length), heard.notes - 3);
+    await startBot(page, 0);
+    const mix = await record(page, 2);
+    assert.ok(mix.rms > 0.005, JSON.stringify(mix));
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 20000 });
+    assert.ok(await page.evaluate(() => window.cadence.outcome.summary.counts.perfect) > 0);
+    return `${heard.notes} notes at ${heard.bpm} beats a minute`;
   }],
 
   'practice loops a section at another speed and keeps no score': [{}, async (page) => {

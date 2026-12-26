@@ -283,16 +283,19 @@ export class AudioEngine {
     this.voices.clear();
   }
 
-  async startPreview(id) {
+  // `own` music has no preview file: a stretch from the middle of it is played instead.
+  async startPreview(id, own = false) {
     if (!this.ready || this.preview?.id === id) return;
     this.stopPreview();
     const token = { id };
     this.preview = token;
     this.previews ||= new Map();
-    if (!this.previews.has(id)) this.previews.set(id, loadClip(this.ctx, this.url(`${id}/preview.mp3`)));
+    if (!own && !this.previews.has(id)) this.previews.set(id, loadClip(this.ctx, this.url(`${id}/preview.mp3`)));
     let clip;
     try {
-      clip = await this.previews.get(id);
+      clip = own
+        ? await this.loadSong(id).then(({ backing: { buffer } }) => ({ buffer, start: buffer.duration * 0.35, length: Math.min(16, buffer.duration * 0.6) }))
+        : await this.previews.get(id);
     } catch {
       this.previews.delete(id);
       return;
@@ -302,12 +305,14 @@ export class AudioEngine {
     const gain = new GainNode(this.ctx, { gain: 0 });
     source.connect(gain).connect(this.finished);
     gain.gain.setTargetAtTime(0.75, this.ctx.currentTime, 0.12);
-    source.start(0, clip.start);
+    const length = clip.length ?? clip.buffer.duration - clip.start;
+    source.start(0, clip.start, length);
+    if (own) gain.gain.setTargetAtTime(0, this.ctx.currentTime + length - 1.2, 0.35);
     source.onended = () => {
       gain.disconnect();
       if (this.preview === token) this.preview = null;
     };
-    Object.assign(token, { source, gain, began: this.ctx.currentTime, length: clip.buffer.duration - clip.start });
+    Object.assign(token, { source, gain, began: this.ctx.currentTime, length });
   }
 
   stopPreview(fade = 0.35) {
