@@ -1,4 +1,5 @@
 import { AudioEngine } from './audio/engine.js';
+import { trackFor } from './audio/listener.js';
 import { loadJson } from './audio/loader.js';
 import { Session } from './game/session.js';
 import { Input } from './input/input.js';
@@ -298,6 +299,10 @@ export class App {
     this.session.performed = { press: (lane) => this.stage.pressKey(lane), release: (lane) => this.stage.releaseKey(lane) };
     this.engine.effect('swell', { level: 0.2 });
     this.stage.setPalette(this.current.info.palette);
+    this.stage.feel.setTrack(null);
+    trackFor(this.current.info.id, clips).then((track) => {
+      if (track && this.current?.clips === clips) this.stage.feel.setTrack(track, data.duration);
+    });
     this.stage.beginSong(this.session);
     this.hud.open(data);
     this.go('play');
