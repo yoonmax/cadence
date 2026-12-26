@@ -1,35 +1,10 @@
-const HEAD = `#version 300 es
-precision highp float;
-`;
+import { HASH, HEAD, NOISE as SMOOTH } from './glsl.js';
 
-const NOISE = `
-float hash(vec2 p) {
-  p = fract(p * vec2(234.34, 435.345));
-  p += dot(p, p + 34.23);
-  return fract(p.x * p.y);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-}
-`;
-
-export const FULL_VERT = `${HEAD}
-const vec2 P[3] = vec2[3](vec2(-1, -1), vec2(3, -1), vec2(-1, 3));
-out vec2 uv;
-void main() {
-  gl_Position = vec4(P[gl_VertexID], 0, 1);
-  uv = P[gl_VertexID] * 0.5 + 0.5;
-}`;
+const NOISE = HASH + SMOOTH;
 
 // Midnight ground with two slow fields of light. Rendered small, then dithered up.
-export const SKY_FRAG = `${HEAD}${NOISE}
-in vec2 uv;
-out vec4 color;
-uniform vec2 size;
-uniform float time, energy, hush;
-uniform vec3 tintA, tintB;
+export const SKY = `
+uniform float energy;
 uniform vec2 focus;
 void main() {
   vec2 p = vec2(uv.x * size.x, (1.0 - uv.y) * size.y) / size.y;
@@ -38,25 +13,15 @@ void main() {
   vec3 high = vec3(0.078, 0.112, 0.172);
   vec3 c = mix(high, low, smoothstep(0.0, 1.05, p.y + 0.10 * (uv.x - 0.5)));
   float drift = noise(p * 1.35 + vec2(time * 0.021, -time * 0.013));
-  float veil = noise(p * 2.1 + vec2(-time * 0.017, time * 0.011) + drift * 1.4);
+  float shroud = noise(p * 2.1 + vec2(-time * 0.017, time * 0.011) + drift * 1.4);
   vec2 f = focus / size.y;
   float halo = exp(-dot(p - f, p - f) * 2.6);
   float left = exp(-pow(length((p - vec2(aspect * 0.18, 0.12)) * vec2(0.8, 1.2)), 2.0) * 2.4);
-  c += tintA * halo * (0.050 + 0.055 * energy) * (0.65 + 0.7 * veil);
+  c += tintA * halo * (0.050 + 0.055 * energy) * (0.65 + 0.7 * shroud);
   c += tintB * left * (0.040 + 0.035 * energy) * (0.5 + drift);
-  c += mix(tintA, tintB, drift) * smoothstep(0.45, 0.95, veil) * (0.012 + 0.022 * energy);
+  c += mix(tintA, tintB, drift) * smoothstep(0.45, 0.95, shroud) * (0.012 + 0.022 * energy);
   c *= 1.0 - 0.34 * smoothstep(0.55, 1.25, length((uv - 0.5) * vec2(1.15, 1.0)) * 1.6);
-  c *= mix(1.0, 0.62, hush);
   color = vec4(c + (hash(gl_FragCoord.xy + fract(time) * 61.0) - 0.5) / 160.0, 1);
-}`;
-
-export const COPY_FRAG = `${HEAD}${NOISE}
-in vec2 uv;
-out vec4 color;
-uniform sampler2D image;
-uniform float time;
-void main() {
-  color = vec4(texture(image, uv).rgb + (hash(gl_FragCoord.xy + fract(time) * 47.0) - 0.5) / 255.0, 1);
 }`;
 
 // Lines and ribbons: a strip that knows its distance from its own spine, in pixels.

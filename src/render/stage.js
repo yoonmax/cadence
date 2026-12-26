@@ -1,4 +1,7 @@
 import { Spring, clamp, mix, smooth } from '../motion/spring.js';
+import { Feel } from '../audio/feel.js';
+import { LANE_COLORS, PALETTES } from '../look/registry.js';
+import { Backdrop } from './backdrop.js';
 import { Effects } from './effects.js';
 import { Paths, linkNotes } from './paths.js';
 import { Portrait } from './portrait.js';
@@ -10,8 +13,6 @@ const WHITE = [0.93, 0.95, 0.98];
 const SLATE = [0.42, 0.47, 0.58];
 
 export const hex = (code) => [1, 3, 5].map((i) => parseInt(code.slice(i, i + 2), 16) / 255);
-// Each lane keeps its own hue in every piece, so color alone can say which key comes next.
-const HUES = ['#8FB6FF', '#7FDCC0', '#F6CC86', '#F49DBD'].map(hex);
 const LINK_STEPS = 18;
 const HOLD_STEPS = 26;
 const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
@@ -22,9 +23,15 @@ const blendInto = (out, a, b, t) => {
 
 // Everything seen on the canvas. One continuous scene whose parts travel between screens.
 export class Stage {
-  constructor(canvas, settings) {
+  constructor(canvas, settings, look) {
     this.settings = settings;
+    this.look = look;
     this.renderer = new Renderer(canvas);
+    this.backdrop = new Backdrop(this.renderer);
+    this.renderer.onRestored = () => this.backdrop.restore();
+    this.feel = new Feel();
+    this.flow = 0;
+    this.recolor();
     this.paths = new Paths();
     this.effects = new Effects();
     this.portrait = new Portrait(this.renderer);
@@ -64,8 +71,26 @@ export class Stage {
     this.shade = [0, 0, 0];
     this.catches = Array.from({ length: 12 }, () => ({ age: 9, life: 0.2, lane: 0, u: 1, strength: 0, glide: 0 }));
     this.nextCatch = 0;
+    // One object, reused every frame, holds all an environment may know. See kit.js.
+    this.hits = Array.from({ length: 8 }, () => ({ x: 0, y: 0, age: 9, strength: 0 }));
+    this.nextHit = 0;
+    this.scene = {
+      time: 0, dt: 0, flow: 0, width: 1, height: 1, ratio: 1, field: { x: 0, y: 0, w: 0, h: 0 },
+      level: 0, bass: 0, mid: 0, treble: 0, beat: 0, onset: 0, intensity: 0.2, build: 0, drop: 0, act: 0, progress: 0, combo: 0, hold: 0,
+      hits: new Float32Array(32), tintA: this.tintA, tintB: this.tintB, accent: [1, 1, 1], density: 1, detail: 2, calm: false, presence: 1, energy: 0, focus: [0, 0],
+    };
+    this.grade = { intensity: 1, brightness: 1, dim: 0, hush: 0 };
     this.keyList = this.keys.map((_, i) => ({ tint: this.lanes[i], seed: i * 1.7 + 0.3 }));
     this.resize(true);
+  }
+
+  // Each lane keeps its own hue in every piece, so color alone can say which key comes next.
+  recolor() {
+    this.hues = LANE_COLORS[this.settings.colors].colors.map(hex);
+  }
+
+  setEnvironment(id, instant = false) {
+    return this.backdrop.set(id, instant);
   }
 
   get reduced() {
@@ -80,6 +105,9 @@ export class Stage {
     this.ratio = Math.min(window.devicePixelRatio || 1, this.quality.tier.ratio);
     this.effects.density = this.quality.tier.particles * (this.reduced ? 0.3 : 1);
     this.renderer.resize(width, height, this.ratio);
+    const { detail, env, every } = this.quality.tier;
+    this.backdrop.tune(detail, env * this.quality.ease, this.settings.still ? 0 : every);
+    this.backdrop.resize();
     this.arrange(instant);
   }
 
@@ -150,7 +178,22 @@ export class Stage {
     this.arrange();
   }
 
-  setPalette([a, b]) {
+  // The environment as a backdrop for a saved picture, drawn at the renderer's current size.
+  paintSky(width, height, focus) {
+    const { scene } = this;
+    const { w } = scene.field;
+    Object.assign(scene, { width, height, dt: 0 });
+    scene.field.w = 0;
+    scene.focus[0] = focus[0];
+    scene.focus[1] = focus[1];
+    this.backdrop.resize();
+    this.backdrop.draw(scene, { ...this.grade, hush: 0, dim: 0 });
+    scene.field.w = w;
+  }
+
+  setPalette(colors) {
+    this.songColors = colors;
+    const [a, b] = PALETTES.find((p) => p.id === this.look.palette)?.colors ?? colors;
     this.goalA = hex(a);
     this.goalB = hex(b);
   }
@@ -256,6 +299,9 @@ export class Stage {
       }
     }
     this.portrait.swell.velocity += 1.6 * strength;
+    const felt = this.hits[this.nextHit];
+    this.nextHit = (this.nextHit + 1) % this.hits.length;
+    Object.assign(felt, { x: p.x, y: p.y, age: 0, strength: grade === 'perfect' ? 1 : strength * 0.45 });
     const next = this.session.notes[note.index + 1];
     const until = next && next.time > note.time ? next.time : note.time + Math.max(note.duration, 0.4);
     this.portrait.light(note.time / this.span, Math.min(until, note.time + 2.5) / this.span, strength);
@@ -276,11 +322,11 @@ export class Stage {
     this.dt = dt;
     this.animate(dt);
     const { strips, points } = r;
-    const focus = [this.portrait.x.value, this.portrait.y.value];
-    r.drawSky({ time: this.time, energy: this.energy.value, hush: this.hush.value, tintA: this.tintA, tintB: this.tintB, focus });
+    this.sense(dt, songTime);
+    this.backdrop.draw(this.scene, this.grade);
     const tier = this.quality.tier;
     this.portrait.draw(this.time, this.tintA, this.tintB, tier.strands, this.mode === 'play' ? 0.9 : 1);
-    this.drawWaves(strips, tier);
+    if (this.backdrop.id === 'original') this.drawWaves(strips, tier);
     if (this.ribbon.value > 0.004) this.drawMenuRibbon(strips, points);
     if (this.stringAlpha.value > 0.004) this.drawStrings(strips, tier);
     if (this.stringAlpha.value > 0.004) this.drawTargets(points);
@@ -294,6 +340,51 @@ export class Stage {
     r.flushPoints();
   }
 
+  // Gathers what the music and the player are doing into the scene the environment reads.
+  sense(dt, songTime) {
+    const { scene: s, feel, look, grade, session } = this;
+    const calm = this.reduced;
+    feel.update(dt, songTime, { react: look.react * (calm ? 0.35 : 1), cinematic: look.cinematic, playing: session?.phase === 'playing' && this.mode === 'play' });
+    for (const name of ['level', 'bass', 'mid', 'treble', 'beat', 'onset', 'intensity', 'build', 'drop', 'act', 'progress']) s[name] = feel[name];
+    if (calm) {
+      s.beat = 0;
+      s.onset = 0;
+    }
+    const pace = look.motion * (calm ? 0.12 : 1) * (0.75 + 0.5 * s.level + 0.35 * s.intensity + 0.9 * s.drop * s.level);
+    this.flow += dt * pace;
+    s.time = this.time % 4096;
+    s.flow = this.flow;
+    s.dt = dt;
+    s.width = this.width;
+    s.height = this.height;
+    s.ratio = this.ratio;
+    s.calm = calm;
+    s.detail = this.quality.tier.detail;
+    s.density = look.density * this.quality.tier.particles * (calm ? 0.4 : 1);
+    const playing = this.stringAlpha.value;
+    s.field.x = this.width / 2 - this.board.pitch * 2;
+    s.field.y = this.paths.top;
+    s.field.w = playing > 0.02 ? this.board.pitch * 4 : 0;
+    s.field.h = this.height - this.paths.top;
+    s.combo += (clamp((session?.score.combo ?? 0) / 100) - s.combo) * (1 - Math.exp(-dt * 2));
+    s.hold += ((this.keys.some((k) => k.held) ? 1 : 0) - s.hold) * (1 - Math.exp(-dt * 6));
+    this.hits.forEach((h, i) => {
+      h.age += dt;
+      s.hits[i * 4] = h.x;
+      s.hits[i * 4 + 1] = h.y;
+      s.hits[i * 4 + 2] = calm ? 9 : h.age;
+      s.hits[i * 4 + 3] = h.strength * look.react;
+    });
+    for (let c = 0; c < 3; c += 1) s.accent[c] = mix(this.tintA[c], 1, 0.5);
+    s.energy = this.energy.value;
+    s.focus[0] = this.portrait.x.value;
+    s.focus[1] = this.portrait.y.value;
+    grade.intensity = look.intensity;
+    grade.brightness = look.brightness;
+    grade.hush = this.hush.value;
+    grade.dim = this.settings.dim * playing;
+  }
+
   animate(dt) {
     const ease = 1 - Math.exp(-dt * 2.6);
     for (let c = 0; c < 3; c += 1) {
@@ -301,7 +392,7 @@ export class Stage {
       this.tintB[c] += (this.goalB[c] - this.tintB[c]) * ease;
     }
     for (let i = 0; i < 4; i += 1) {
-      for (let c = 0; c < 3; c += 1) this.lanes[i][c] = mix(HUES[i][c], mix(this.tintA[c], this.tintB[c], i / 3), 0.16);
+      for (let c = 0; c < 3; c += 1) this.lanes[i][c] = mix(this.hues[i][c], mix(this.tintA[c], this.tintB[c], i / 3), 0.16);
     }
     for (const k of this.keys) {
       k.x.step(dt);

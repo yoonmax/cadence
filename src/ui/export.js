@@ -13,11 +13,12 @@ export async function exportImage(stage, { info, level, summary }) {
   const pen = board.getContext('2d');
   const ring = { x: W / 2, y: 620, radius: 430, alpha: 1, full: 0, reveal: 1.1, swell: 0, turn: 0, time: stage.time, tintA: stage.tintA, tintB: stage.tintB, strands: 30, weight: 1.6 };
   renderer.resize(W, H, 1);
-  renderer.drawSky({ time: stage.time, energy: 0.5, hush: 0, tintA: stage.tintA, tintB: stage.tintB, focus: [W / 2, 620] });
+  stage.paintSky(W, H, [W / 2, 620]);
   renderer.drawRing(ring);
   // Copy before the frame ends: the drawing buffer is not preserved.
   pen.drawImage(renderer.canvas, 0, 0);
   renderer.resize(width, height, ratio);
+  stage.backdrop.resize();
   stage.frame(0, 0);
   portrait.renderer.ringDirty = true;
   const text = (value, size, y, weight = 500, alpha = 1) => {

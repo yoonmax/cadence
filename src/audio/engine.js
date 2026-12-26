@@ -8,7 +8,8 @@ const NOW = 0.004;
 
 // Owns the audio graph:  backing ─┐
 //                        notes  ──┼─> room + dry ─> limiter ─> speakers
-//                        effects ─┘
+//                        effects ─┤
+//                        feedback ┘
 // A finished recording already has its own space around it, so it skips the room.
 export class AudioEngine {
   constructor(settings, versions = {}) {
@@ -66,23 +67,27 @@ export class AudioEngine {
     this.music = bus(this.settings.music, 1);
     this.notes = bus(this.settings.notes, 1);
     this.effects = bus(this.settings.effects, 0.35);
+    this.feedback = bus(this.settings.feedback, 0.6);
     this.finished = bus(this.settings.music, 0);
   }
 
   fetchShared() {
-    return Promise.all([download(`${BASE}/room.mp3`), download(`${BASE}/interface.mp3`), loadJson(`${BASE}/interface.json`)]);
+    return Promise.all([download(`${BASE}/room.mp3`), download(`${BASE}/interface.mp3`), loadJson(`${BASE}/interface.json`), download(`${BASE}/palette.mp3`), loadJson(`${BASE}/palette.json`)]);
   }
 
   async loadShared() {
-    const [roomBytes, clipBytes, spans] = await this.early.catch(() => this.fetchShared());
-    const [room, clip] = await Promise.all([decodeClip(this.ctx, roomBytes), decodeClip(this.ctx, clipBytes)]);
+    const [roomBytes, clipBytes, spans, paletteBytes, paletteSpans] = await this.early.catch(() => this.fetchShared());
+    const [room, clip, palette] = await Promise.all([roomBytes, clipBytes, paletteBytes].map((bytes) => decodeClip(this.ctx, bytes)));
     const from = Math.round(room.start * room.buffer.sampleRate);
     const impulse = this.ctx.createBuffer(2, room.buffer.length - from, room.buffer.sampleRate);
     for (let ch = 0; ch < 2; ch += 1) {
       impulse.copyToChannel(room.buffer.getChannelData(Math.min(ch, room.buffer.numberOfChannels - 1)).subarray(from), ch);
     }
     this.room.buffer = impulse;
-    this.sounds = { clip, spans };
+    this.sounds = {};
+    for (const [name, span] of Object.entries(spans)) this.sounds[name] = { clip, span, bus: this.effects };
+    // The third entry says a sound answers play rather than the interface.
+    for (const [name, span] of Object.entries(paletteSpans)) this.sounds[name] = { clip: palette, span, bus: span[2] ? this.feedback : this.effects };
   }
 
   setLevel(name, value) {
@@ -93,12 +98,13 @@ export class AudioEngine {
   }
 
   effect(name, { level = 1, at = 0, rate = 1 } = {}) {
-    if (!this.sounds || !this.ready) return;
-    const [offset, length] = this.sounds.spans[name];
-    const source = new AudioBufferSourceNode(this.ctx, { buffer: this.sounds.clip.buffer, playbackRate: rate });
+    const sound = this.sounds?.[name];
+    if (!sound || !this.ready) return;
+    const { clip, span: [offset, length], bus } = sound;
+    const source = new AudioBufferSourceNode(this.ctx, { buffer: clip.buffer, playbackRate: rate });
     const gain = new GainNode(this.ctx, { gain: level });
-    source.connect(gain).connect(this.effects);
-    source.start(at || this.ctx.currentTime, this.sounds.clip.start + offset, length);
+    source.connect(gain).connect(bus);
+    source.start(at || this.ctx.currentTime, clip.start + offset, length);
     source.onended = () => gain.disconnect();
   }
 
@@ -111,6 +117,9 @@ export class AudioEngine {
   // which it shares with every other piece.
   fetchSong(id) {
     const control = new AbortController();
+    // Imported music comes from this device: `local(id)` resolves to { chart, audio } or is absent.
+    const own = this.local?.(id);
+    if (own) return { id, control, report: () => {}, files: Promise.resolve(own).then(({ chart, audio }) => [chart, audio, [], true]) };
     const { signal } = control;
     const job = { id, control, report: () => {} };
     let backing = 0;
@@ -141,9 +150,9 @@ export class AudioEngine {
     return job;
   }
 
-  async decodeSong([data, backing, keys]) {
+  async decodeSong([data, backing, keys, own = false]) {
     const [clip, ...piano] = await Promise.all([
-      decodeClip(this.ctx, backing),
+      own ? this.ctx.decodeAudioData(backing).then((buffer) => ({ buffer, start: 0 })) : decodeClip(this.ctx, backing),
       ...data.samples.map((name, i) => {
         if (!this.samples.has(name)) {
           const bytes = keys[i] ? Promise.resolve(keys[i]) : download(this.url(`piano/${name}.mp3`));

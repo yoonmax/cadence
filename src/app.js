@@ -3,6 +3,7 @@ import { loadJson } from './audio/loader.js';
 import { Session } from './game/session.js';
 import { Input } from './input/input.js';
 import { Stage } from './render/stage.js';
+import { pairedWith } from './look/registry.js';
 import { Store } from './store.js';
 import { Calibrate } from './ui/calibrate.js';
 import { creditsDialog } from './ui/credits.js';
@@ -31,7 +32,7 @@ export class App {
     this.songs = songs;
     this.store = new Store();
     this.engine = new AudioEngine(this.store.settings, Object.fromEntries([['piano', piano], ...songs.map((s) => [s.id, s.v])]));
-    this.stage = new Stage(canvas, this.store.settings);
+    this.stage = new Stage(canvas, this.store.settings, this.store.look);
     this.input = new Input(canvas, this.store.settings);
     this.announcer = document.getElementById('announce');
     this.screen = 'menu';
@@ -39,6 +40,7 @@ export class App {
     this.buildScreens(root);
     this.bind();
     this.syncKeys();
+    this.dress(songs[this.library.index], true);
     this.stage.portrait.setContour(songs[this.library.index].contour, true);
     this.stage.setPalette(songs[this.library.index].palette);
     this.go('menu');
@@ -125,6 +127,7 @@ export class App {
 
   settingsChanged() {
     this.syncKeys();
+    this.stage.recolor();
     this.stage.resize();
   }
 
@@ -182,6 +185,7 @@ export class App {
   }
 
   selected(song, { quiet, same, tick }) {
+    this.dress(song);
     this.stage.setPalette(song.palette);
     this.stage.portrait.setContour(song.contour);
     clearTimeout(this.previewTimer);
@@ -241,6 +245,7 @@ export class App {
     this.stage.beginSong(this.session);
     this.hud.open(data);
     this.go('play');
+    this.dress(this.current.info);
     this.hud.place(this.stage);
     this.say(`${data.title}, ${level}. ${this.session.notes.length} notes.`);
     document.activeElement?.blur();
@@ -381,6 +386,17 @@ export class App {
     this.go('menu');
   }
 
+  // Puts up the environment this piece should be seen in.
+  dress(song = this.song, instant = false) {
+    const { look } = this.store;
+    this.song = song;
+    clearTimeout(this.dressing);
+    const change = () => this.stage.setEnvironment(look.adaptive ? pairedWith(song) : look.env, instant);
+    // Moving quickly through the library should not build every environment on the way.
+    if (instant || this.screen === 'play') change();
+    else this.dressing = setTimeout(change, 420);
+  }
+
   // Direct links such as ?song=moonlight&level=easy open on that piece.
   jump() {
     const i = this.songs.findIndex((s) => s.id === params.get('song'));
@@ -388,6 +404,7 @@ export class App {
     this.library.index = i;
     if (['easy', 'normal', 'hard'].includes(params.get('level'))) this.library.level = params.get('level');
     this.library.refresh();
+    this.dress(this.songs[i], true);
     this.stage.setPalette(this.songs[i].palette);
     this.stage.portrait.setContour(this.songs[i].contour, true);
   }

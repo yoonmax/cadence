@@ -1,22 +1,53 @@
-export function createProgram(gl, vertex, fragment) {
+// Starts building a program without waiting for it, so a new look can compile while the
+// current one keeps moving. `ready` turns true once it can be used without a stall.
+export function startProgram(gl, vertex, fragment) {
   const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  const shaders = [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].map(([type, source]) => {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(program, shader);
-  }
+    return shader;
+  });
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
-    const logs = gl.getAttachedShaders(program).map((s) => gl.getShaderInfoLog(s)).join('\n');
-    throw new Error(`Shader failed: ${gl.getProgramInfoLog(program)}\n${logs}`);
-  }
-  const uniforms = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-  for (let i = 0; i < count; i += 1) {
-    const { name } = gl.getActiveUniform(program, i);
-    uniforms[name] = gl.getUniformLocation(program, name);
-  }
+  let uniforms = null;
+  const types = {};
+  const finish = () => {
+    if (uniforms) return uniforms;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      const logs = shaders.map((s) => gl.getShaderInfoLog(s)).join('\n');
+      throw new Error(`Shader failed: ${gl.getProgramInfoLog(program)}\n${logs}`);
+    }
+    uniforms = {};
+    const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) || 0;
+    for (let i = 0; i < count; i += 1) {
+      const { name, type } = gl.getActiveUniform(program, i);
+      types[name] = type;
+      uniforms[name] = gl.getUniformLocation(program, name);
+    }
+    shaders.forEach((s) => gl.deleteShader(s));
+    return uniforms;
+  };
+  return {
+    program,
+    types,
+    get uniforms() { return finish(); },
+    get ready() {
+      if (uniforms) return true;
+      if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) return false;
+      finish();
+      return true;
+    },
+    dispose() {
+      if (!uniforms) shaders.forEach((s) => gl.deleteShader(s));
+      gl.deleteProgram(program);
+    },
+  };
+}
+
+export function createProgram(gl, vertex, fragment) {
+  const { program, uniforms } = startProgram(gl, vertex, fragment);
   return { program, uniforms };
 }
 

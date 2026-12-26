@@ -1,6 +1,6 @@
 import { PointBatch, StripBatch, createProgram } from './gl.js';
 import {
-  COPY_FRAG, FULL_VERT, KEY_FRAG, KEY_VERT, POINT_FRAG, POINT_VERT, RING_FRAG, RING_VERT, SKY_FRAG, STRIP_FRAG, STRIP_VERT,
+  KEY_FRAG, KEY_VERT, POINT_FRAG, POINT_VERT, RING_FRAG, RING_VERT, STRIP_FRAG, STRIP_VERT,
 } from './shaders.js';
 
 export const RING_POINTS = 721;
@@ -22,13 +22,12 @@ export class Renderer {
       this.build();
       this.resize(this.width, this.height, this.ratio);
       this.lost = false;
+      this.onRestored?.();
     });
   }
 
   build() {
     const { gl } = this;
-    this.sky = createProgram(gl, FULL_VERT, SKY_FRAG);
-    this.copy = createProgram(gl, FULL_VERT, COPY_FRAG);
     this.strip = createProgram(gl, STRIP_VERT, STRIP_FRAG);
     this.point = createProgram(gl, POINT_VERT, POINT_FRAG);
     this.key = createProgram(gl, KEY_VERT, KEY_FRAG);
@@ -43,8 +42,6 @@ export class Renderer {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
-    this.skyTexture = gl.createTexture();
-    this.skyTarget = gl.createFramebuffer();
     this.letters = gl.createTexture();
     this.drawLetters(this.letterText);
     this.buildRing();
@@ -99,43 +96,6 @@ export class Renderer {
     this.pixel = 1 / ratio;
     this.canvas.width = Math.round(width * ratio);
     this.canvas.height = Math.round(height * ratio);
-    const { gl } = this;
-    this.skyWidth = Math.max(64, Math.round(width / 3));
-    this.skyHeight = Math.max(64, Math.round(height / 3));
-    gl.bindTexture(gl.TEXTURE_2D, this.skyTexture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.skyWidth, this.skyHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    for (const name of ['TEXTURE_MIN_FILTER', 'TEXTURE_MAG_FILTER']) gl.texParameteri(gl.TEXTURE_2D, gl[name], gl.LINEAR);
-    for (const name of ['TEXTURE_WRAP_S', 'TEXTURE_WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl[name], gl.CLAMP_TO_EDGE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.skyTarget);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.skyTexture, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  }
-
-  drawSky({ time, energy, hush, tintA, tintB, focus }) {
-    const { gl, sky, copy } = this;
-    gl.disable(gl.BLEND);
-    gl.bindVertexArray(this.empty);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.skyTarget);
-    gl.viewport(0, 0, this.skyWidth, this.skyHeight);
-    gl.useProgram(sky.program);
-    gl.uniform2f(sky.uniforms.size, this.width, this.height);
-    gl.uniform1f(sky.uniforms.time, time % 4096);
-    gl.uniform1f(sky.uniforms.energy, energy);
-    gl.uniform1f(sky.uniforms.hush, hush);
-    gl.uniform3fv(sky.uniforms.tintA, tintA);
-    gl.uniform3fv(sky.uniforms.tintB, tintB);
-    gl.uniform2f(sky.uniforms.focus, focus[0], focus[1]);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.useProgram(copy.program);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.skyTexture);
-    gl.uniform1i(copy.uniforms.image, 0);
-    gl.uniform1f(copy.uniforms.time, time % 64);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
   flushStrips() {
