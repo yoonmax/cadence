@@ -309,6 +309,33 @@ const tests = {
     assert.ok(took > 3.6, `three seconds of music at three quarters speed took ${took} s`);
   }],
 
+  'zen plays itself without a score, and lets a hand join in': [{}, async (page) => {
+    await performFrom(page, 'fur-elise', 'normal', 20, { mode: 'zen' });
+    await wait(4000);
+    const alone = await state(page);
+    assert.ok(alone.counts.perfect >= 5 && alone.counts.miss === 0, JSON.stringify(alone));
+    await startBot(page, 0.03);
+    await wait(4000);
+    const joined = await page.evaluate(() => ({ misses: window.cadence.session.score.counts.miss, late: window.cadence.session.log.filter((e) => e.type === 'hit' && e.delta > 0.015).length }));
+    assert.ok(joined.misses === 0 && joined.late >= 3, JSON.stringify(joined));
+    assert.equal(await page.evaluate(() => window.cadence.store.bestFor('fur-elise', 'normal')), null);
+    return `${joined.late} notes taken by hand`;
+  }],
+
+  'endless goes on to another piece, and a best comes back as a ghost': [{}, async (page) => {
+    const skip = () => page.evaluate(() => {
+      const app = window.cadence;
+      app.session.transport.start(app.engine.ctx.currentTime + 0.2, app.session.end - 1);
+    });
+    await performFrom(page, 'gymnopedie', 'easy', 0, { mode: 'endless' });
+    await skip();
+    await page.waitForFunction(() => window.cadence.session && window.cadence.session.song.id !== 'gymnopedie', null, { timeout: 25000 });
+    await page.evaluate(async () => { await new Promise((r) => { setTimeout(r, 300); }); window.cadence.toLibrary(); });
+    await performFrom(page, 'gymnopedie', 'easy', 0, { mode: 'ghost' });
+    const score = await page.evaluate(() => window.cadence.session.ghost?.summary.score);
+    assert.equal(score, await page.evaluate(() => window.cadence.store.bestFor('gymnopedie', 'easy').score));
+  }],
+
   'a marathon moves on by itself, and leaving it shows what it came to': [{}, async (page) => {
     await performFrom(page, 'gymnopedie', 'easy', 0, { mode: 'marathon', set: 'first-light' });
     await page.evaluate(() => {
@@ -512,7 +539,7 @@ async function worker() {
     await page?.context().close();
   }
 }
-await Promise.all(Array.from({ length: /^https/.test(server.url) ? 2 : 4 }, worker));
+await Promise.all(Array.from({ length: /^https/.test(server.url) ? 2 : Number(process.env.PAGES ?? 4) }, worker));
 await instance.close();
 server.stop();
 console.log(`${length} scenarios, ${failed} failed, ${((Date.now() - began) / 1000).toFixed(0)} s`);

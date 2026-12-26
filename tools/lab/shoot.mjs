@@ -14,7 +14,7 @@ mkdirSync(out, { recursive: true });
 const url = `http://localhost:${port}/lab.html`;
 let child = null;
 if (!await fetch(url).then((r) => r.ok, () => false)) {
-  child = spawn('npx', ['vite', '--port', port, '--strictPort'], { stdio: 'ignore', detached: true });
+  child = spawn('npx', ['vite', '--port', port, '--strictPort', '--bypass-lock'], { stdio: 'ignore', detached: true });
   for (let i = 0; i < 80 && !await fetch(url).then((r) => r.ok, () => false); i += 1) await new Promise((r) => { setTimeout(r, 100); });
 }
 const instance = await browser();
@@ -22,7 +22,7 @@ for (const env of args[0].split(',')) {
   const files = [];
   for (const state of get('states', 'calm,full,drop').split(',')) {
     const page = await instance.newPage({ viewport: { width, height }, deviceScaleFactor: Number(get('scale', '1')) });
-    page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(env, m.text().slice(0, 1200)));
+    page.on('console', (m) => (['error', 'warning'].includes(m.type()) || m.text().includes('cannot be drawn')) && console.log(env, m.text().slice(0, 1200)));
     page.on('pageerror', (e) => console.log(env, String(e.message).slice(0, 2000)));
     const q = new URLSearchParams({ env, state, at: get('at', '12'), tier: get('tier', 'high'), a: get('a', '#B8D4F5'), b: get('b', '#C8B8EF') });
     for (const flag of ['play', 'hits', 'reduced']) if (has(flag)) q.set(flag, '');
