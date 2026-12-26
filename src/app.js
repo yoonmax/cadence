@@ -12,7 +12,9 @@ import { exportImage } from './ui/export.js';
 import { Hud } from './ui/hud.js';
 import { Library } from './ui/library.js';
 import { Results } from './ui/results.js';
+import { Notices } from './ui/notice.js';
 import { Settings } from './ui/settings.js';
+import { download, share } from './share.js';
 
 const BASE = import.meta.env.BASE_URL;
 const params = new URLSearchParams(location.search);
@@ -51,7 +53,59 @@ export class App {
     if (params.has('test')) window.cadence = this;
   }
 
+  // What every screen may ask of the rest of the game.
+  makeShell() {
+    const { store, engine, stage } = this;
+    this.notices = new Notices({ sound: (name) => engine.effect(name, { level: 0.5 }), say: (text) => this.say(text) });
+    return {
+      store, engine, stage, download, share,
+      songs: this.songs,
+      entry: (id) => this.songs.find((s) => s.id === id) ?? null,
+      open: (name, given) => this.show(name, given),
+      back: () => this.stepBack(),
+      play: (entry, level, how) => this.play(entry, level, how),
+      say: (text) => this.say(text),
+      notice: (item) => this.notices.add(item),
+      sound: (name, options) => engine.effect(name, options),
+      dress: (...given) => this.dress(...given),
+      changed: () => {
+        store.save();
+        this.settingsChanged();
+        this.dress();
+      },
+    };
+  }
+
+  // Opens a screen of the new kind: { node, show, hide, place, keyDown }.
+  show(name, given = {}) {
+    const next = this.views[name];
+    if (this.view && this.view !== next) this.view.hide?.();
+    if (this.screen !== name) this.trail.push(this.screen);
+    this.view = next;
+    this.go(name);
+    next.show(given);
+    next.place?.(this.stage);
+  }
+
+  stepBack() {
+    const to = this.trail.pop() ?? 'menu';
+    this.engine.effect('back', { level: 0.4 });
+    this.view?.hide?.();
+    this.view = null;
+    if (this.views[to]) {
+      this.view = this.views[to];
+      this.go(to);
+      this.view.show({});
+      this.view.place?.(this.stage);
+    } else if (to === 'library') this.toLibrary();
+    else this.go('menu');
+  }
+
   buildScreens(root) {
+    this.trail = [];
+    this.views = {};
+    this.view = null;
+    this.shell = this.makeShell();
     this.settings = new Settings({
       store: this.store, engine: this.engine, onChange: () => this.settingsChanged(), onCalibrate: () => {
         this.settings.node.close();
@@ -89,7 +143,7 @@ export class App {
     this.paused.addEventListener('pointerdown', (e) => e.target === this.paused && e.stopImmediatePropagation(), true);
     this.library.node.append(h('footer.corner', h('button.quiet', { type: 'button', onclick: () => this.settings.open() }, 'settings')));
     this.screens = { menu: this.menu, library: this.library.node, play: this.hud.node, results: this.results.node };
-    root.append(...Object.values(this.screens), this.settings.node, this.calibrate.node, this.credits, this.paused);
+    root.append(...Object.values(this.screens), this.settings.node, this.calibrate.node, this.credits, this.paused, this.notices.node);
   }
 
   bind() {
@@ -114,6 +168,7 @@ export class App {
       // Otherwise the same key press goes on to dismiss the sheet it just opened.
       e.preventDefault();
       if (this.screen === 'play') this.pause();
+      else if (this.view) this.stepBack();
       else if (this.screen === 'library') this.back();
       else if (this.screen === 'results') this.toLibrary();
     });
@@ -141,6 +196,7 @@ export class App {
 
   go(name) {
     this.screen = name;
+    this.notices.hold(name === 'play');
     for (const [key, node] of Object.entries(this.screens)) {
       node.classList.toggle('on', key === name);
       node.inert = key !== name;
