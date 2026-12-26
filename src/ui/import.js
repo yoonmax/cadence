@@ -565,6 +565,7 @@ export class ImportView {
 
   hide() {
     this.active = false;
+    this.abort?.abort();
     cancelAnimationFrame(this.raf);
     this.tempo.finishTapping(false);
     this.deck.pause();
@@ -643,6 +644,7 @@ export class ImportView {
       }, { ctx: this.shell.engine.ctx ?? undefined, signal: abort.signal });
       if (abort.signal.aborted) throw new WorkshopError('stopped.');
       const kept = await this.shell.vault.getSong(project.id).catch(() => null);
+      if (abort.signal.aborted) throw new WorkshopError('stopped.');
       this.kept = Boolean(kept);
       if (kept) {
         const { analysis, buffer } = project;
@@ -657,7 +659,7 @@ export class ImportView {
         if (!(error instanceof WorkshopError)) console.error(error);
         this.error.textContent = error instanceof WorkshopError ? error.message : 'something went wrong while listening. try another file.';
       }
-      this.chooseButton.focus({ preventScroll: true });
+      if (this.active) this.chooseButton.focus({ preventScroll: true });
     }
   }
 

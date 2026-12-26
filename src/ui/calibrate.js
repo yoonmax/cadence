@@ -1,4 +1,5 @@
 import { dialog, h } from './dom.js';
+import '../styles/settings.css';
 
 const BEAT = 0.65;
 const KEEP = 16;
@@ -11,12 +12,14 @@ export class Calibrate {
     this.dot = h('i.cal-dot');
     this.ring = h('i.cal-ring');
     this.pad = h('button.cal-pad', { type: 'button', 'aria-label': 'Tap on every beat' }, this.ring, this.dot);
+    this.ticks = Array.from({ length: NEEDED }, () => h('i'));
     this.text = h('p.cal-text', { role: 'status' });
+    this.now = h('p.cal-now');
     this.apply = h('button.pill.primary', { type: 'button', disabled: true, onclick: () => this.save() }, h('span.pill-label', 'use this timing'));
     this.node = dialog('calibrate',
       h('header', h('h2', 'timing'), h('button.quiet', { type: 'button', onclick: () => this.node.close() }, 'cancel')),
       h('p.lead', 'close your eyes if it helps. tap here, or press space, on every beat you hear.'),
-      this.pad, this.text, this.apply);
+      this.pad, h('div.cal-ticks', { 'aria-hidden': 'true' }, this.ticks), this.text, this.apply, this.now);
     this.pad.addEventListener('pointerdown', (e) => this.tap(e));
     this.node.addEventListener('keydown', (e) => {
       if (e.repeat || (e.code !== 'Space' && !store.settings.keys.includes(e.code))) return;
@@ -37,6 +40,9 @@ export class Calibrate {
     this.scheduled = 0;
     this.apply.disabled = true;
     this.text.textContent = 'listening';
+    const set = this.store.settings.offset;
+    this.now.textContent = `set now: ${set > 0 ? '+' : ''}${set} ms`;
+    this.count();
     this.node.showModal();
     this.pad.focus({ focusVisible: false });
     this.running = true;
@@ -65,6 +71,11 @@ export class Calibrate {
     this.ring.style.opacity = (0.35 + 0.65 * Math.exp(-phase * 6)).toFixed(3);
   }
 
+  // How many of the taps still needed have landed.
+  count() {
+    this.ticks.forEach((tick, i) => tick.classList.toggle('on', i < this.taps.length));
+  }
+
   tap(event) {
     const stamp = event.timeStamp > 0 && performance.now() - event.timeStamp < 500 ? event.timeStamp : performance.now();
     const beat = (this.engine.clock.heardTimeAt(stamp) - this.origin) / BEAT;
@@ -72,6 +83,7 @@ export class Calibrate {
     if (nearest < 1) return;
     this.taps.push((beat - nearest) * BEAT * 1000);
     if (this.taps.length > KEEP) this.taps.shift();
+    this.count();
     const left = NEEDED - this.taps.length;
     if (left > 0) {
       this.text.textContent = `${left} more`;

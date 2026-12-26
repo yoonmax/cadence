@@ -324,6 +324,14 @@ const tests = {
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 40000 }),
       page.evaluate(() => { window.cadence.film(window.cadence.outcome); }),
+      // Starting over means nothing here, and must not leave a second recorder running.
+      page.waitForFunction(() => window.cadence.reel).then(async () => {
+        await page.evaluate(() => { window.filmed = window.cadence.reel; });
+        await page.keyboard.down('KeyR');
+        await wait(600);
+        await page.keyboard.up('KeyR');
+        assert.ok(await page.evaluate(() => window.cadence.reel === window.filmed));
+      }),
     ]);
     const file = `${OUT}/${download.suggestedFilename()}`;
     await download.saveAs(file);
@@ -336,8 +344,57 @@ const tests = {
     return `${length.toFixed(1)} s at ${width}x${height}`;
   }],
 
+  'a piece still loading does not start once you have gone elsewhere': [{}, async (page) => {
+    let slow = 900;
+    await page.route('**/backing.mp3', async (route) => { await wait(slow); await route.continue(); });
+    const ask = (id) => page.evaluate((song) => { const app = window.cadence; app.go('library'); app.play(app.songs.find((s) => s.id === song), 'easy'); }, id);
+    await ask('nocturne');
+    await wait(150);
+    await page.keyboard.press('Escape');
+    await wait(1600);
+    assert.equal((await state(page)).screen, 'menu');
+    await ask('moonlight');
+    await wait(150);
+    await page.evaluate(() => window.cadence.settings.open());
+    await wait(1600);
+    assert.equal(await page.evaluate(() => window.cadence.screen + Boolean(window.cadence.session)), 'libraryfalse');
+    await page.keyboard.press('Escape');
+    slow = 0;
+    await ask('moonlight');
+    await page.waitForFunction(() => window.cadence.screen === 'play' && window.cadence.session, null, { timeout: 8000 });
+  }],
+
+  'a challenge keeps the rules it was made with, and waits for the piece being played': [{}, async (page) => {
+    await performFrom(page, 'ode-to-joy', 'easy', 66, { mode: 'survival' }, true);
+    await startBot(page, 0);
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 20000 });
+    const link = await page.evaluate(async () => {
+      let given = '';
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { given = text; } }, configurable: true });
+      await window.cadence.challenge(window.cadence.outcome.replay);
+      return given;
+    });
+    const hash = link.slice(link.indexOf('#'));
+    await performFrom(page, 'ode-to-joy', 'easy', 70);
+    await page.evaluate((to) => { location.hash = to; }, hash);
+    await wait(700);
+    assert.equal(await page.locator('.duel[open]').count(), 0);
+    await page.keyboard.press('Escape');
+    await page.click('.paused .quiet:last-child');
+    await page.waitForSelector('.duel[open]');
+    await page.click('.duel .primary');
+    await page.waitForFunction(() => window.cadence.session, null, { timeout: 8000 });
+    const rules = await page.evaluate(() => ({ mode: window.cadence.session.mode.id, ghost: Boolean(window.cadence.stage.ghost) }));
+    assert.deepEqual(rules, { mode: 'survival', ghost: true });
+  }],
+
   'a song of your own is charted, refined, tried out, kept and played': [{}, async (page) => {
     await page.evaluate(() => { window.cadence.shell.open('import', {}); });
+    await page.locator('.screen.import input[type=file]').setInputFiles({ name: 'long.wav', mimeType: 'audio/wav', buffer: madeUpSong(100, 120) });
+    await page.waitForFunction(() => window.cadence.views.import.step === 'listening');
+    await page.evaluate(() => { window.cadence.shell.back(); window.cadence.shell.open('import', {}); });
+    await page.waitForFunction(() => window.cadence.views.import.step === 'choose' && !window.cadence.views.import.project);
     await page.locator('.screen.import input[type=file]').setInputFiles({ name: 'Someone - Something.wav', mimeType: 'audio/wav', buffer: madeUpSong(24, 120) });
     await page.waitForSelector('.im-confirm:not([hidden])', { timeout: 40000 });
     const heard = await page.evaluate(() => { const { project } = window.cadence.views.import; return { bpm: project.bpm, title: project.meta.title, notes: project.notes('normal').length }; });
@@ -384,6 +441,121 @@ const tests = {
     assert.ok(found.time < 33 && found.time > 26, JSON.stringify(found));
     assert.equal(found.best, null);
     assert.ok(took > 3.6, `three seconds of music at three quarters speed took ${took} s`);
+  }],
+
+  'practice is chosen from a sheet, and stops after as many passes as were asked for': [{}, async (page) => {
+    await page.evaluate(() => window.cadence.practice.open({ entry: window.cadence.shell.entry('fur-elise'), level: 'easy' }));
+    await page.waitForSelector('.practice .primary:enabled', { timeout: 10000 });
+    await page.locator('.practice').getByRole('radio', { name: '3', exact: true }).click();
+    // The shortest stretch there is, so that three passes are soon over.
+    await page.evaluate(() => { const { practice } = window.cadence; practice.a = 1; practice.b = 1; practice.paint(); });
+    await shot(page, 'practice');
+    await page.click('.practice .primary');
+    await page.waitForFunction(() => window.cadence.session?.phase === 'playing', null, { timeout: 12000 });
+    await page.waitForFunction(() => window.cadence.session.passes === 3 && window.cadence.paused.isOpen, null, { timeout: 45000 });
+    assert.match(await page.textContent('.hud-way'), /^pass 4, last one/);
+    assert.equal(await page.textContent('.paused-of'), 'Für Elise, easy');
+    await page.click('.paused .primary');
+    await page.waitForFunction(() => window.cadence.session.phase === 'playing');
+  }],
+
+  'the first lesson waits for every note and is only offered once': [{ introduced: false }, async (page) => {
+    await page.click('.begin');
+    await page.waitForFunction(() => window.cadence.screen === 'teach');
+    const keys = ['d', 'f', 'j', 'k'];
+    await page.waitForFunction(() => { const { session } = window.cadence.views.teach; return session.time === session.now.time; }, null, { timeout: 20000 });
+    await wait(600);
+    const waited = await page.evaluate(() => { const { session } = window.cadence.views.teach; return { time: session.time, at: session.now.time, lane: session.now.lanes[0] }; });
+    assert.equal(waited.time, waited.at);
+    await page.keyboard.press(keys[(waited.lane + 1) % 4]);
+    assert.equal(await page.evaluate(() => window.cadence.views.teach.session.next), 0);
+    await page.keyboard.press(keys[waited.lane]);
+    await page.waitForFunction(() => window.cadence.views.teach.session.next === 1);
+    await shot(page, 'lesson');
+    await page.click('.teach-skip');
+    await page.waitForFunction(() => window.cadence.screen === 'library');
+    await page.keyboard.press('Escape');
+    await page.click('.begin');
+    await wait(300);
+    assert.equal((await state(page)).screen, 'library');
+  }],
+
+  'a look is tried on the stage, kept if it is yours, and comes back after a reload': [{}, async (page) => {
+    await page.locator('.menu').getByRole('button', { name: 'appearance' }).click();
+    await page.waitForFunction(() => window.cadence.screen === 'studio');
+    await page.getByRole('radio', { name: /^nebula/ }).click();
+    await page.waitForFunction(() => window.cadence.stage.backdrop.wanted === 'nebula');
+    await page.getByRole('tab', { name: 'keys' }).click();
+    const locked = await page.evaluate(() => { const { views: { studio } } = window.cadence; return studio.rows.find((r) => studio.locked(r.slot, r.item.id))?.item; });
+    assert.ok(locked, 'something is still to be earned');
+    const before = await page.evaluate(() => window.cadence.store.look.keys);
+    await page.getByRole('radio', { name: new RegExp(`^${locked.name}`) }).click();
+    assert.deepEqual(await page.evaluate(() => [window.cadence.stage.look.keys, window.cadence.store.look.keys]), [locked.id, before]);
+    const open = await page.evaluate((had) => { const { views: { studio } } = window.cadence; return studio.rows.find((r) => !studio.locked(r.slot, r.item.id) && r.item.id !== had).item; }, before);
+    await page.getByRole('radio', { name: new RegExp(`^${open.name}`) }).click();
+    await page.getByRole('button', { name: 'saved looks' }).click();
+    await page.locator('.save-look input').fill('for the evening');
+    await page.getByRole('button', { name: 'save this look' }).click();
+    await wait(700);
+    await shot(page, 'studio');
+    await page.reload();
+    await page.waitForFunction(() => window.cadence);
+    const kept = await page.evaluate(() => { const { look, presets } = window.cadence.store; return [look.env, look.keys, presets.map((p) => p.name)]; });
+    assert.deepEqual(kept, ['nebula', open.id, ['for the evening']]);
+    assert.equal(await page.evaluate(() => window.cadence.stage.backdrop.wanted), 'nebula');
+  }],
+
+  'the library finds, filters and gathers pieces, and the journey counts them': [{}, async (page) => {
+    await page.click('.begin');
+    await wait(500);
+    const seen = () => page.evaluate(() => [...document.querySelectorAll('.song')].filter((n) => n.isConnected && n.checkVisibility()).map((n) => n.dataset.song));
+    assert.ok((await seen()).length > 40);
+    await page.keyboard.press('/');
+    await page.keyboard.type('chopin noct');
+    assert.deepEqual(await seen(), ['nocturne', 'nocturne-c-sharp-minor']);
+    await page.keyboard.press('Escape');
+    assert.ok((await seen()).length > 40);
+    await page.click('[data-song="moonlight"]');
+    await page.click('.tool-favourite');
+    assert.deepEqual(await page.evaluate(() => window.cadence.store.favorites), ['moonlight']);
+    await page.click('.tool-mode');
+    await page.locator('.chooser').getByText('zen', { exact: true }).click();
+    if (await page.locator('.chooser').isVisible()) await page.keyboard.press('Escape');
+    await page.click('.panel .primary');
+    await page.waitForFunction(() => window.cadence.session?.mode.id === 'zen', null, { timeout: 12000 });
+    await page.keyboard.press('Escape');
+    await page.click('.paused .quiet:last-child');
+    await page.locator('.lib-ways').getByRole('button', { name: 'journey' }).click();
+    await page.waitForFunction(() => window.cadence.screen === 'journey');
+    await wait(500);
+    await shot(page, 'journey');
+    await page.keyboard.press('Escape');
+    assert.equal((await state(page)).screen, 'library');
+  }],
+
+  'a performance becomes artwork, and a save can be carried away and brought back': [{}, async (page) => {
+    await performFrom(page, 'ode-to-joy', 'easy', 66, {}, true);
+    await startBot(page, 0);
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 20000 });
+    const { score } = await page.evaluate(() => window.cadence.outcome.summary);
+    await page.getByRole('button', { name: 'artwork' }).click();
+    await page.getByRole('radio', { name: 'galaxy' }).click();
+    await page.getByRole('radio', { name: 'square' }).click();
+    const [image] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('dialog[open]').getByRole('button', { name: 'download' }).click()]);
+    await image.saveAs(`${OUT}/artwork.png`);
+    const png = readFileSync(`${OUT}/artwork.png`);
+    const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    assert.ok(size[0] === size[1] && size[0] >= 1000 && png.length > 60000, `${size} ${png.length}`);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.cadence.settings.open());
+    const [copy] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'save a copy' }).click()]);
+    await copy.saveAs(`${OUT}/save.json`);
+    await page.evaluate(() => window.cadence.store.forget(true));
+    assert.equal(await page.evaluate(() => window.cadence.store.bestFor('ode-to-joy', 'easy')), null);
+    await page.locator('.settings input[type=file]').setInputFiles(`${OUT}/save.json`);
+    await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: /^yes, replace/ }).click()]);
+    await page.waitForFunction(() => window.cadence);
+    assert.equal(await page.evaluate(() => window.cadence.store.bestFor('ode-to-joy', 'easy').score), score);
   }],
 
   'zen plays itself without a score, and lets a hand join in': [{}, async (page) => {

@@ -1,0 +1,375 @@
+/* Settings and timing: one quiet column, with the sections named beside it. */
+
+.settings.sheet {
+  padding: 0 20px 56px;
+  background: rgba(13, 20, 31, 0.96);
+}
+
+.settings .sheet-body {
+  width: min(100%, 480px);
+  gap: 8px;
+}
+
+.settings header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -10px;
+  padding: calc(20px + var(--safe-top)) 10px 8px;
+  background: #0d141f;
+}
+
+.set-rail {
+  position: sticky;
+  top: calc(79px + var(--safe-top));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 -10px;
+  padding-bottom: 4px;
+  background: #0d141f;
+  box-shadow: 0 10px 12px -6px #0d141f;
+}
+
+.set-jump {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--faint);
+  transition: color 180ms ease;
+}
+
+.set-jump[aria-current='true'] {
+  color: var(--white);
+}
+
+.set-part {
+  scroll-margin-top: calc(138px + var(--safe-top));
+  padding-top: 20px;
+}
+
+/* Room under the last part, so that each name in the rail can bring its own to the top. */
+.set-part:last-child {
+  min-height: calc(100dvh - 200px);
+}
+
+.settings .set-part h3 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.set-part h3:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.set-part h4 {
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.set-part .group {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.set-part .on-screen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 32px;
+}
+
+.set-note,
+.set-status {
+  max-width: 46ch;
+  font-size: 15px;
+  color: var(--faint);
+}
+
+.set-status {
+  min-height: 1.45em;
+  color: var(--soft);
+}
+
+.settings .start {
+  justify-self: start;
+  margin: 4px 0 0 -14px;
+  min-height: 44px;
+}
+
+.set-ways {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -14px;
+}
+
+.set-ways .quiet {
+  min-height: 44px;
+}
+
+.confirm {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.confirm[hidden] {
+  display: none;
+}
+
+.confirm p {
+  max-width: 46ch;
+}
+
+.quiet.grave {
+  color: #f4b08a;
+}
+
+.wide {
+  justify-self: start;
+  margin: 0 0 2px 124px;
+  min-height: 44px;
+}
+
+.keycap {
+  min-width: 52px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-weight: 500;
+  background: linear-gradient(180deg, rgba(190, 214, 246, 0.2), rgba(160, 172, 222, 0.1));
+  box-shadow: inset 0 1px 0 rgba(237, 243, 250, 0.28), 0 3px 0 rgba(70, 86, 126, 0.5);
+}
+
+.keycap.listening {
+  color: var(--night);
+  background: var(--frost);
+}
+
+.hint {
+  min-height: 1.45em;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.hues {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 8px -6px 0;
+}
+
+.hue {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 4px 10px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--faint);
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+.hue[aria-checked='true'] {
+  color: var(--white);
+  background: rgba(184, 212, 245, 0.12);
+}
+
+/* The four lanes in miniature: a string, and the ring it ends in. */
+.hue .lanes {
+  display: flex;
+  gap: 8px;
+}
+
+.hue .lanes i {
+  position: relative;
+  width: 11px;
+  height: 58px;
+}
+
+.hue .lanes i::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 10px;
+  left: 4.5px;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, var(--c));
+}
+
+.hue .lanes i::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+}
+
+@media (min-width: 900px) {
+  .settings .sheet-body {
+    width: min(100%, 720px);
+    grid-template-columns: 130px minmax(0, 1fr);
+    column-gap: 56px;
+    align-content: start;
+  }
+
+  .settings header {
+    grid-column: 1 / -1;
+  }
+
+  .set-rail {
+    grid-column: 1;
+    grid-row: 2 / span 5;
+    align-self: start;
+    display: grid;
+    top: calc(100px + var(--safe-top));
+    margin: 14px 0 0 -10px;
+    background: none;
+    box-shadow: none;
+  }
+
+  .set-part {
+    grid-column: 2;
+    scroll-margin-top: calc(84px + var(--safe-top));
+  }
+}
+
+/* Timing by ear */
+.calibrate .sheet-body {
+  justify-items: stretch;
+}
+
+.calibrate .pill {
+  justify-self: center;
+}
+
+.cal-pad {
+  position: relative;
+  height: 200px;
+  border-radius: 28px;
+  background: rgba(184, 212, 245, 0.06);
+  touch-action: none;
+  transition: background-color 160ms ease;
+}
+
+.cal-pad:active {
+  background: rgba(184, 212, 245, 0.13);
+  transition: none;
+}
+
+.cal-pad i {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  border-radius: 50%;
+}
+
+.cal-ring {
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--frost);
+}
+
+.cal-dot {
+  width: 14px;
+  height: 14px;
+  background: var(--white);
+  box-shadow: 0 0 22px var(--frost);
+  transform: translate(-50%, -50%);
+}
+
+.cal-ticks {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin: -8px 0 -14px;
+}
+
+.cal-ticks i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(237, 243, 250, 0.18);
+}
+
+.cal-ticks i.on {
+  background: var(--frost);
+}
+
+.cal-text {
+  text-align: center;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-now {
+  margin-top: -10px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 759px) and (max-aspect-ratio: 6 / 5) {
+  .wide {
+    margin-left: 104px;
+  }
+
+  .hues {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  /* "accompaniment" needs more than the shared column gives it. */
+  .settings .row:has(input[type='range']) {
+    grid-template-columns: 134px 1fr 50px;
+    gap: 10px;
+  }
+
+  .set-jump {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+
+  /* Four graphics choices do not fit beside their name. */
+  .settings .row .options {
+    gap: 0;
+  }
+
+  .settings .row .option {
+    padding-inline: 8px;
+  }
+
+  .set-part .on-screen,
+  .group.on-screen {
+    column-gap: 18px;
+  }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 6 / 5) {
+  .calibrate .sheet-body {
+    gap: 7px;
+  }
+
+  .cal-pad {
+    height: 104px;
+  }
+
+  .cal-ticks {
+    margin-block: -2px;
+  }
+
+  .cal-now {
+    margin-top: -6px;
+  }
+}
