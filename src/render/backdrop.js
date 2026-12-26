@@ -32,14 +32,15 @@ void main() {
   c = mix(ground, c * gain, strength);
   if (plain < 1.0) {
     vec3 raw = c;
-    float v = veil(px) * veiled;
+    // On a narrow screen the lanes reach both edges, so some of the place has to show through.
+    float v = veil(px) * veiled * (1.0 - 0.26 * smoothstep(0.6, 0.95, field.z / size.x));
     c *= 1.0 - shade * mix(0.62, 1.0, v);
     // A soft ceiling behind the lanes: bright shapes keep their form but never outshine a note.
-    float ceiling = mix(4.0, 0.32, v);
+    float ceiling = 4.0 * pow(0.08, v);
     float l = luma(c);
     c *= ceiling / (ceiling + max(l - ceiling * 0.35, 0.0));
-    // Warm light dimmed on its own turns to mud, so it falls toward the night's blue instead.
-    c = mix(c, luma(c) * vec3(0.8, 0.98, 1.36), v * 0.55);
+    // Warm light dimmed on its own turns to mud, so everything leans toward the night's blue.
+    c *= mix(vec3(1), vec3(0.78, 0.85, 1.38), v * 0.85);
     c *= 1.0 - 0.22 * smoothstep(0.55, 1.2, length((uv - 0.5) * vec2(1.15, 1.0)) * 1.6);
     c = mix(c, raw, plain);
   }
