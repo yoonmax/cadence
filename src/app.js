@@ -18,8 +18,8 @@ import { creditsDialog } from './ui/credits.js';
 import { duelDialog } from './ui/duel.js';
 import { Editor } from './ui/editor.js';
 import { ImportView } from './ui/import.js';
+import { Journey } from './ui/journey.js';
 import { dialog, h, keyName } from './ui/dom.js';
-import { exportImage } from './ui/export.js';
 import { Hud } from './ui/hud.js';
 import { Library } from './ui/library.js';
 import { Results } from './ui/results.js';
@@ -142,15 +142,14 @@ export class App {
     });
     this.calibrate = new Calibrate({ engine: this.engine, store: this.store, onSaved: (ms) => this.say(`Timing set to ${ms} milliseconds`) });
     this.credits = creditsDialog(this.songs);
-    this.library = new Library({
-      songs: this.songs, store: this.store, onSelect: (song, how) => this.selected(song, how), onPlay: (song, level) => this.play(song, level), onBack: () => this.back(),
+    this.library = new Library(this.shell, {
+      onSelect: (song, how) => this.selected(song, how), onPlay: (song, level, how) => this.play(song, level, how), onBack: () => this.back(),
     });
     this.hud = new Hud({ onPause: () => this.pause() });
-    this.results = new Results({
+    this.results = new Results(this.shell, {
       onAgain: () => this.again(),
       onLibrary: () => this.toLibrary(),
       onMenu: () => this.toMenu(),
-      onImage: () => exportImage(this.stage, this.current),
       onCorrect: (ms) => this.correct(ms),
     });
     this.beginButton = h('button.pill.primary.begin', { type: 'button', onclick: () => this.begin() }, h('span.pill-label', 'begin'));
@@ -171,7 +170,7 @@ export class App {
     this.paused.addEventListener('pointerdown', (e) => e.target === this.paused && e.stopImmediatePropagation(), true);
     this.library.node.append(h('footer.corner', h('button.quiet', { type: 'button', onclick: () => this.settings.open() }, 'settings')));
     this.screens = { menu: this.menu, library: this.library.node, play: this.hud.node, results: this.results.node };
-    this.views = { import: new ImportView(this.shell), editor: new Editor(this.shell) };
+    this.views = { import: new ImportView(this.shell), editor: new Editor(this.shell), journey: new Journey(this.shell) };
     for (const [name, view] of Object.entries(this.views)) this.screens[name] = view.node;
     root.append(...Object.values(this.screens), this.settings.node, this.calibrate.node, this.credits, this.paused, this.notices.node);
   }
