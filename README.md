@@ -21,7 +21,7 @@ Notes travel down four strings of light. Each carries the letter and color of it
 - **Chords** are joined by a bar. Play both keys together.
 - **Glides** are diamonds joined by a brighter thread. On a touchscreen you can slide through them.
 
-If you run early or late, the results screen says by how much and can correct it for you. You can also open settings and choose *set timing by ear*. Bluetooth headphones usually need it.
+If you run early or late, the results screen says by how much and can correct it for you. If the sound itself arrives late, as it does with most Bluetooth headphones, open settings and choose *set timing by ear*. The picture, the judging and your own notes all move to match what you hear.
 
 ## The music
 
@@ -30,15 +30,15 @@ If you run early or late, the results screen says by how much and can correct it
 | Song | Composer | Played here | easy | normal | hard |
 | --- | --- | --- | --- | --- | --- |
 | I Got Rhythm | Gershwin | The refrain, twice | 2 | 6 | 7 |
-| Mack the Knife | Weill | Four verses | 2 | 5 | 7 |
+| Mack the Knife | Weill | Four verses | 2 | 5 | 6 |
 | Stardust | Carmichael | The complete refrain | 2 | 4 | 5 |
 | Ain’t She Sweet | Ager | The refrain, with its bridge twice | 2 | 5 | 6 |
 | Carol of the Bells | Leontovych | Excerpt of a longer arrangement | 3 | 7 | 8 |
-| Danny Boy | Traditional | Complete | 2 | 5 | 6 |
-| Bella Ciao | Traditional | Five verses | 2 | 5 | 7 |
+| Danny Boy | Traditional | Complete | 2 | 5 | 5 |
+| Bella Ciao | Traditional | Five verses | 2 | 5 | 6 |
 | La Cumparsita | Matos Rodríguez | Complete | 2 | 5 | 8 |
-| Daisy Bell | Dacre | Introduction and refrain, twice | 3 | 5 | 7 |
-| Greensleeves | Traditional | Complete | 2 | 4 | 6 |
+| Daisy Bell | Dacre | Introduction and refrain, twice | 3 | 5 | 6 |
+| Greensleeves | Traditional | Complete | 2 | 4 | 5 |
 | Korobeiniki | Traditional | The folk tune, five times | 3 | 6 | 8 |
 | Auld Lang Syne | Traditional | Two verses and choruses | 2 | 4 | 5 |
 | Amazing Grace | Traditional | Three verses | 2 | 4 | 6 |
@@ -47,36 +47,36 @@ If you run early or late, the results screen says by how much and can correct it
 
 | Piece | Composer | Played here | easy | normal | hard |
 | --- | --- | --- | --- | --- | --- |
-| Für Elise | Beethoven | Complete, without repeats | 2 | 6 | 9 |
+| Für Elise | Beethoven | Complete, without repeats | 2 | 6 | 8 |
 | Clair de lune | Debussy | Bars 1–26 and 66–72 | 2 | 5 | 5 |
-| Ode to Joy | Beethoven | Complete hymn, two verses | 2 | 5 | 6 |
+| Ode to Joy | Beethoven | Complete hymn, two verses | 2 | 5 | 5 |
 | Canon in D | Pachelbel | Bars 1–24 and the final bar | 2 | 5 | 8 |
 | Moonlight Sonata | Beethoven | First movement, bars 1–4 and 42–69 | 2 | 4 | 5 |
 | Rondo alla Turca | Mozart | Complete, without repeats | 2 | 6 | 9 |
-| Mountain King | Grieg | Complete, in Grieg’s own piano version | 2 | 6 | 8 |
-| The Entertainer | Joplin | Without repeats or the trio | 2 | 6 | 8 |
+| Mountain King | Grieg | Complete, in Grieg’s own piano version | 2 | 6 | 7 |
+| The Entertainer | Joplin | Without repeats or the trio | 2 | 6 | 7 |
 | Nocturne in E♭ | Chopin | Bars 1–4, 9–16 and 25–34 | 2 | 6 | 7 |
 | Gymnopédie No. 1 | Satie | Complete, without the repeat | 1 | 2 | 3 |
 | Swan Lake | Tchaikovsky | Complete scene | 2 | 4 | 7 |
-| Liebestraum No. 3 | Liszt | Opening, climax and last verse | 2 | 6 | 7 |
+| Liebestraum No. 3 | Liszt | Opening, climax and last verse | 2 | 6 | 6 |
 | Nocturne in C♯ minor | Chopin | Opening section and coda | 2 | 4 | 7 |
 | Prelude in C | Bach | Complete | 3 | 6 | 7 |
 | The Blue Danube | Strauss | The first two waltzes and the ending | 3 | 7 | 7 |
-| Lacrimosa | Mozart | Complete, in Thalberg’s piano version | 2 | 6 | 7 |
-| Winter | Vivaldi | Excerpt of the first movement | 3 | 7 | 9 |
+| Lacrimosa | Mozart | Complete, in Thalberg’s piano version | 2 | 6 | 6 |
+| Winter | Vivaldi | Excerpt of the first movement | 3 | 7 | 8 |
 | Summer, the Storm | Vivaldi | Excerpt of the last movement | 3 | 7 | 10 |
 | Moonlight, 3rd movement | Beethoven | Excerpt of both main themes | 3 | 7 | 10 |
 | Maple Leaf Rag | Joplin | Every strain, mostly without repeats | 2 | 5 | 8 |
 | Hungarian Rhapsody No. 2 | Liszt | Opening and part of the friska | 2 | 6 | 8 |
-| Prelude in G minor | Rachmaninoff | The march and part of the middle | 3 | 8 | 10 |
+| Prelude in G minor | Rachmaninoff | The march and part of the middle | 3 | 8 | 8 |
 | Revolutionary Étude | Chopin | Complete | 3 | 7 | 10 |
 | Fantaisie-Impromptu | Chopin | Opening, one middle phrase and coda | 2 | 7 | 9 |
-| La Campanella | Liszt | Excerpt: the theme, a variation and the finale | 2 | 5 | 10 |
+| La Campanella | Liszt | Excerpt: the theme, a variation and the finale | 2 | 5 | 9 |
 | Flight of the Bumblebee | Rimsky-Korsakov | Complete | 2 | 7 | 9 |
 | Beethoven’s Fifth | Beethoven | The exposition and the ending | 2 | 5 | 8 |
 | Ballade No. 1 | Chopin | The first theme and the coda | 2 | 5 | 9 |
 | William Tell Overture | Rossini | Excerpt of the galop | 3 | 7 | 10 |
-| Can-Can | Offenbach | Complete | 3 | 5 | 8 |
+| Can-Can | Offenbach | Complete | 3 | 5 | 7 |
 | Danse Macabre | Saint-Saëns | The opening and the last climax | 2 | 5 | 8 |
 | Pathétique, 3rd movement | Beethoven | Excerpt: the rondo’s opening and ending | 2 | 5 | 9 |
 | Heroic Polonaise | Chopin | The theme, part of the middle and the ending | 2 | 5 | 8 |
@@ -84,7 +84,7 @@ If you run early or late, the results screen says by how much and can correct it
 | Prelude in C♯ minor | Rachmaninoff | Slightly shortened | 2 | 6 | 8 |
 | Toccata and Fugue in D minor | Bach | The complete toccata | 2 | 6 | 8 |
 | Eine kleine Nachtmusik | Mozart | Excerpt of the first movement | 2 | 6 | 7 |
-| Raindrop Prelude | Chopin | The theme, part of the storm and the ending | 2 | 4 | 7 |
+| Raindrop Prelude | Chopin | The theme, part of the storm and the ending | 2 | 4 | 6 |
 | Waltz in C♯ minor | Chopin | Excerpt of all three themes | 2 | 6 | 8 |
 | Arabesque No. 1 | Debussy | The first section and the ending | 2 | 5 | 8 |
 
@@ -100,11 +100,11 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 
 **The audio clock is in charge.** Song position is always derived from `AudioContext.currentTime`, never counted in frames. Input events carry the browser's own timestamps, which are mapped onto the audio clock and corrected for output latency and personal calibration. Frame rate can change how the game looks but not how it is judged. The picture is drawn a moment ahead, to make up for the time a frame takes to reach the screen.
 
-**You play the melody.** Each piece ships as a rendered accompaniment, and its melody is played live on a bank of recorded piano notes that every piece shares. Hitting a key plays its own note at once, and any melody notes between keys follow in musical time. Both go through the same live room reverb, so they sound like one piano.
+**You play the melody.** Each piece ships as a rendered accompaniment, and its melody is played live on a bank of recorded piano notes that every piece shares. Hitting a key plays its own note at once, and any melody notes between keys follow in musical time. When the sound is known to reach you late, notes start on time instead of waiting for the key, and a missed one is damped. Both go through the same live room reverb, so they sound like one piano.
 
 **Drawing is raw WebGL 2.** There is no rendering library. Keys are signed distance fields shaded as frosted resin, ribbons are strips that know their distance from their own spine, and the ring is one instanced curve. Springs are solved exactly, so motion is identical at any frame rate and can be interrupted at any moment. Effects come from fixed pools.
 
-**Charts are made with musical rules.** `tools/chart.py` chooses which melody notes to play by metric weight, then assigns lanes so that rising phrases move right and repeated motifs repeat their shape. Easy keeps the main beats and normal follows most of the tune. Hard asks for the rhythm of both hands, down to quick repeats tapped on one key; its left-hand presses sound from the accompaniment, so a miss there costs points but leaves no gap in the music. Only the very longest, fastest streams are thinned. Difficulty is measured from how many presses a second a chart asks for.
+**Charts are made with musical rules.** `tools/chart.py` chooses which melody notes to play by metric weight, then assigns lanes so that rising phrases move right and repeated motifs repeat their shape. Easy keeps the main beats and normal follows most of the tune. Hard asks for the rhythm of both hands, down to quick repeats tapped on one key, with chords only where there is room around them; its left-hand presses sound from the accompaniment, so a miss there costs points but leaves no gap in the music. Only the very longest, fastest streams are thinned. Difficulty is measured from how many presses a second a chart asks for.
 
 ### Scoring
 

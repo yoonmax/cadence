@@ -1,3 +1,4 @@
+import { FARTHEST } from '../store.js';
 import { dialog, h, keyName } from './dom.js';
 
 export class Settings {
@@ -10,8 +11,8 @@ export class Settings {
       engine.setLevel(name, v);
       this.saved();
     });
-    this.offset = this.slider('timing', -200, 200, 1, s.offset, (v) => `${v > 0 ? '+' : ''}${v} ms`, (v) => {
-      s.offset = v;
+    this.offset = this.slider('timing', -FARTHEST, FARTHEST, 1, s.offset, (v) => `${v > 0 ? '+' : ''}${v} ms`, (v) => {
+      if (v !== s.offset) store.setOffset(v);
       this.saved();
     });
     this.keyButtons = s.keys.map((code, i) => h('button.keycap', { type: 'button', onclick: () => this.listen(i) }, keyName(code)));

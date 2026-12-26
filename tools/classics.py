@@ -183,8 +183,8 @@ def prelude_in_g_minor(root):
         dynamics=[(0, 58), (8, 66), (16, 78), (20, 86), (25, 74), (26, 94), (42, 98), (52, 104), (57, 96), (58, 84), (72, 78), (80, 64), (92, 50), (song, 48),
                   (112, 62), (124, 52), (march, 88), (140, 80), (154, 90), (166, 66), (174, 50), (total - 5, 42), (total, 38)],
         bar=2, offset=0, pulse=0.5, phrase=4, pickup=0, contour=0.2,
-        quick_chords={3: 0.13, 4: 0.13}, triples=0.16,
-        levels=dict(easy=dict(gap=0.7, glide=False), normal=dict(gap=0.13, chord=2, chord_gap=0.38), hard=FULL),
+        triples=0.16,
+        levels=dict(easy=dict(gap=0.7, glide=False), normal=dict(gap=0.13, chord=2, chord_gap=0.38), hard=dict(FULL, chord_gap=0.26)),
         preview=(0, 16), resolve=(31, 43, 50, 55, 58, 62, 67),
     )
 

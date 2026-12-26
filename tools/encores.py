@@ -1,7 +1,7 @@
 """Arrangements of fourteen more famous pieces, two of them reduced from the orchestral score."""
 from functools import partial
 
-from chart import FULL
+from chart import CHORDAL, FULL
 from classics import hands, lifted, thin, tidy, typeset, unison, without
 from score import splice
 from songs import OWN, answer, finish, grid, load, low, mark, released, sing
@@ -101,7 +101,7 @@ def william_tell(root):
         bpm=144, shape=[(0, 0.98), (30, 1), (31, 0.94), (33, 1), (112, 1), (144, 1.01), (240, 1.02), (total - 6, 1), (total, 0.86)],
         breath=0.006, phrase_len=16.0,
         dynamics=[(0, 92), (27, 84), (30, 66), (32, 58), (48, 64), (64, 70), (80, 64), (92, 74), (108, 82), (112, 72), (128, 84), (144, 92), (240, 94), (248, 80), (258, 98), (total, 102)],
-        bar=2, offset=0, pulse=1, phrase=8, pickup=0, contour=0.15, quick_chords={3: 0.18, 4: 0.18},
+        bar=2, offset=0, pulse=1, phrase=8, pickup=0, contour=0.15,
         levels=dict(easy=dict(gap=0.66, glide=False), normal=dict(gap=0.19, chord=3, chord_gap=0.4), hard=FULL),
         preview=(32, 70), resolve=(40, 47, 52, 56, 59, 64, 68),
     )
@@ -218,7 +218,7 @@ def prelude_in_c_sharp_minor(root):
         breath=0.012, phrase_len=8.0, rubato=True,
         dynamics=[(0, 100), (3.5, 96), (4.5, 46), (storm - 1, 44), (storm, 50), (66, 60), (90, 76), (118, 92), (144, 98), (peak, 102), (168, 100), (180, 88), (190, 60), (total, 42)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0, contour=0.2,
-        levels=dict(easy=dict(gap=0.74, glide=False), normal=dict(gap=0.2, chord=2, chord_gap=0.4), hard=FULL),
+        levels=dict(easy=dict(gap=0.74, glide=False), normal=dict(gap=0.2, chord=2, chord_gap=0.4), hard=CHORDAL),
         preview=(storm, 90), resolve=(37, 44, 49, 56, 61, 64, 68),
     )
 

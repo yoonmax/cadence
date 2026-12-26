@@ -1,7 +1,7 @@
 """Musical decisions for each piece: passages, voices, tempo, dynamics, pedal and chart feel."""
 from dataclasses import replace
 
-from chart import FULL
+from chart import CHORDAL, FULL
 from score import load, skyline, splice
 import classics
 import encores
@@ -122,7 +122,7 @@ def ode(root):
         dynamics=[(0, 56), (15, 60), (16, 54), (32, 64), (44, 72), (48, 66), (62, 56), (64, 74), (80, 78), (96, 74), (110, 90),
                   (112, 88), (124, 92), (128, 84)],
         bar=4, offset=0, pulse=1, phrase=8, pickup=0,
-        levels=dict(easy=dict(gap=1.05, glide=False), normal=dict(gap=0.26, chord=2, chord_gap=0.5), hard=FULL),
+        levels=dict(easy=dict(gap=1.05, glide=False), normal=dict(gap=0.26, chord=2, chord_gap=0.5), hard=CHORDAL),
         preview=(64, 80), resolve=(43, 55, 62, 67, 74),
     )
 

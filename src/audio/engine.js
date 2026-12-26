@@ -248,7 +248,10 @@ export class AudioEngine {
   }
 
   release(voice, at = this.ctx.currentTime) {
+    // Already fading: starting over would bring it back for a moment.
+    if (voice.until <= this.ctx.currentTime) return;
     const time = Math.max(at, this.ctx.currentTime);
+    voice.until = time;
     const damp = Math.min(Math.max(0.2 - (voice.midi - 48) * 0.0026, 0.07), 0.2);
     voice.gain.gain.cancelScheduledValues(time);
     voice.gain.gain.setValueAtTime(voice.level, time);

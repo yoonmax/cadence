@@ -18,8 +18,9 @@ ONE_FINGER = 0.125   # quickest repeat one finger can be asked for
 FEW = 4              # longest quick repeat left on one key
 
 # Hard is the same for every piece: each onset either hand plays, as fast as it is written.
-FULL = dict(gap=0.095, chord=2, chord_gap=0.3, full=True)
-QUICK_CHORDS = {3: 0.24, 4: 0.18}   # with less room, both hands meet only on a beat or a bar line
+# Both hands meet on one press only where there is room around it, and not again too soon.
+FULL = dict(gap=0.095, chord=2, chord_gap=0.3, bar_gap=0.26, chord_space=0.55, full=True)
+CHORDAL = dict(FULL, chord_space=0.4)   # for music written in block chords
 
 
 @dataclass
@@ -315,10 +316,16 @@ def author(line, others, piece, level):
         rich = lead and len({line[k].midi for k in h.notes} | set(h.under if full else [])) > 1
         floor = metric(h.beat, piece["bar"], piece["offset"], piece["pulse"])
         room = rules.get("chord_gap", 0.4)
-        if full:
-            room = min(room, piece.get("quick_chords", QUICK_CHORDS).get(floor, room))
+        if floor >= 4:
+            room = rules.get("bar_gap", room)
         if rules.get("chord") and rich and gap >= room and floor >= rules["chord"]:
             h.kind = "chord"
+    if rules.get("chord_space"):
+        together = [h for h in heads if h.kind == "chord"]
+        kept = set(pick(together, rules["chord_space"]))
+        for i, h in enumerate(together):
+            if i not in kept:
+                h.kind = "tap"
 
     assign_lanes(heads, piece)
     stay_on_key(heads)

@@ -110,6 +110,17 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
     expect(hard.stars).toBeGreaterThanOrEqual(normal.stars);
   });
 
+  it('leaves room around every chord on hard', () => {
+    const { notes } = song.charts.hard;
+    const at = [...new Set(notes.map((n) => n.time))];
+    const chords = at.filter((time) => notes.filter((n) => n.time === time).length > 1);
+    for (const time of chords) {
+      const i = at.indexOf(time);
+      expect(Math.min(time - (at[i - 1] ?? -9), (at[i + 1] ?? 999) - time)).toBeGreaterThan(0.25);
+    }
+    chords.slice(1).forEach((time, i) => expect(time - chords[i]).toBeGreaterThan(0.38));
+  });
+
   it('rewards steady but human hands on hard', () => {
     const { notes } = song.charts.hard;
     const judge = new Judge(notes);
@@ -146,7 +157,7 @@ describe('the march in the Prelude in G minor', () => {
     const triples = at.map((_, i) => at.slice(i, i + 3)).filter(([a, b, c], i) => c - b < 0.16 && b - a < 0.16
       && !(a - at[i - 1] < 0.2) && !(at[i + 3] - c < 0.2));
     expect(triples.length).toBeGreaterThan(50);
-    for (const [a, b, c] of triples) expect(keys(a).some((k) => keys(b).includes(k) && keys(c).includes(k))).toBe(true);
+    for (const [a, b, c] of triples) expect([...keys(a), ...keys(b), ...keys(c)]).toEqual(Array(3).fill(keys(a)[0]));
   });
 });
 

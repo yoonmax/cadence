@@ -351,11 +351,10 @@ export class App {
 
   // Shift judging by how early or late the last performance ran.
   correct(ms) {
-    const { settings } = this.store;
-    settings.offset = Math.min(200, Math.max(-200, settings.offset + ms));
+    this.store.correct(ms);
     this.store.save();
     this.engine.effect('tick', { level: 0.5 });
-    this.say(`Timing set to ${settings.offset} milliseconds`);
+    this.say('Timing corrected');
   }
 
   dropSession() {

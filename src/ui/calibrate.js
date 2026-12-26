@@ -31,6 +31,8 @@ export class Calibrate {
     await this.engine.wake();
     await this.engine.shared;
     this.taps = [];
+    this.estimate = null;
+    this.shift = this.store.settings.offset;
     this.origin = this.engine.ctx.currentTime + 0.4;
     this.scheduled = 0;
     this.apply.disabled = true;
@@ -57,7 +59,7 @@ export class Calibrate {
       if (at > ctx.currentTime) this.engine.effect('count', { at, level: 1.2 });
       this.scheduled += 1;
     }
-    const beat = (clock.heardTimeAt(performance.now()) - this.origin) / BEAT;
+    const beat = (clock.heardTimeAt(performance.now()) - this.shift / 1000 - this.origin) / BEAT;
     const phase = beat - Math.floor(beat);
     this.dot.style.transform = `translate(-50%, -50%) translateY(${(-62 * Math.sin(Math.PI * phase)).toFixed(2)}px)`;
     this.ring.style.opacity = (0.35 + 0.65 * Math.exp(-phase * 6)).toFixed(3);
@@ -77,13 +79,16 @@ export class Calibrate {
     }
     const sorted = [...this.taps].sort((a, b) => a - b);
     const middle = sorted.slice(Math.floor(sorted.length * 0.25), Math.ceil(sorted.length * 0.75));
-    this.estimate = Math.round(Math.min(200, Math.max(-200, middle.reduce((a, b) => a + b, 0) / middle.length)));
+    const first = this.estimate === null;
+    this.estimate = Math.round(middle.reduce((a, b) => a + b, 0) / middle.length);
     this.text.textContent = Math.abs(this.estimate) < 4 ? 'right on the beat' : `${Math.abs(this.estimate)} ms ${this.estimate > 0 ? 'late' : 'early'}`;
+    // The ball joins the sound once, then stays put so that taps cannot chase it.
+    if (first) this.shift = this.estimate;
     this.apply.disabled = false;
   }
 
   save() {
-    this.store.settings.offset = this.estimate;
+    this.store.setOffset(this.estimate);
     this.store.save();
     this.onSaved(this.estimate);
     this.node.close();

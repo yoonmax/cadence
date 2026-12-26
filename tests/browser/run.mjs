@@ -72,6 +72,40 @@ const tests = {
     return `${late.great} great uncorrected, then ${counts.perfect} perfect with a 70 ms offset`;
   }],
 
+  'a large timing adjustment moves the picture and the sound along with the judging': [{}, async (page) => {
+    const found = {};
+    for (const offset of [250, -120]) {
+      await page.evaluate((ms) => window.cadence.store.setOffset(ms), offset);
+      await performFrom(page, 'rachmaninoff-g-minor', 'hard', 10);
+      await page.evaluate(() => {
+        const app = window.cadence;
+        const { session, engine } = app;
+        const seen = { picture: [], sound: [] };
+        window.seen = seen;
+        const { judged } = session.listeners;
+        session.on('judged', (event) => {
+          if (event.type === 'hit') seen.picture.push(app.shown - event.note.time);
+          judged(event);
+        });
+        const play = engine.playTone.bind(engine);
+        engine.playTone = (piano, tone, options) => {
+          seen.sound.push(Math.max(options.at, engine.ctx.currentTime) - session.transport.audioTimeOf(tone.time));
+          return play(piano, tone, options);
+        };
+      });
+      await startBot(page, offset / 1000);
+      await wait(5000);
+      const { seen, counts } = await page.evaluate(() => ({ seen: window.seen, counts: { ...window.cadence.session.score.counts } }));
+      const worst = (list) => Math.max(...list.slice(2).map(Math.abs));
+      assert.ok(counts.perfect > 20 && counts.great + counts.good + counts.miss <= 2, JSON.stringify(counts));
+      assert.ok(worst(seen.picture) < 0.05, `at ${offset} ms the picture was ${worst(seen.picture)} s off`);
+      assert.ok(worst(seen.sound) < 0.05, `at ${offset} ms the sound was ${worst(seen.sound)} s off`);
+      found[offset] = `picture ${(worst(seen.picture) * 1000).toFixed(0)} ms, sound ${(worst(seen.sound) * 1000).toFixed(0)} ms`;
+      await page.evaluate(() => window.cadence.toLibrary());
+    }
+    return JSON.stringify(found);
+  }],
+
   'lines between notes stay tied to both of their notes': [{}, async (page) => {
     await performFrom(page, 'turkish-march', 'hard', 91);
     await startBot(page, 0.02);
@@ -122,10 +156,10 @@ const tests = {
     await wait(500);
     assert.match(await page.textContent('.r-tip'), /ms late/);
     await page.click('.r-tip button');
-    const offset = await page.evaluate(() => window.cadence.store.settings.offset);
-    assert.ok(offset > 28 && offset < 52, `offset became ${offset}`);
+    const { offset, habit } = await page.evaluate(() => window.cadence.store.settings);
+    assert.ok(offset === 0 && habit > 28 && habit < 52, `offset ${offset}, habit ${habit}`);
     assert.match(await page.textContent('.r-tip'), /corrected/);
-    return `40 ms late became an offset of ${offset} ms`;
+    return `40 ms late became a correction of ${habit} ms`;
   }],
 
   'holds and chords sound, complete and light up': [{}, async (page) => {

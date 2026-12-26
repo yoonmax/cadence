@@ -71,6 +71,10 @@ export class Transport {
     return this.running ? this.clock.heardTimeAt(pageMs) - this.origin : this.held;
   }
 
+  songTimeAt(audioTime) {
+    return audioTime - this.origin;
+  }
+
   audioTimeOf(songTime) {
     return this.origin + songTime;
   }
