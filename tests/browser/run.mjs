@@ -39,7 +39,7 @@ const tests = {
     await page.click('.begin');
     await wait(900);
     assert.equal((await state(page)).screen, 'library');
-    assert.equal(await page.locator('.song').count(), 63);
+    assert.equal(await page.locator('.song').count(), 86);
     await page.click('[data-song="ode-to-joy"]');
     await page.click('.level:nth-child(1)');
     assert.match(await page.textContent('.work'), /Symphony No\. 9/);
@@ -217,7 +217,7 @@ const tests = {
     return `audio within ${Math.abs(lag).toFixed(2)} ms of the transport after resuming`;
   }],
 
-  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62], ['la-campanella', 90], ['rachmaninoff-g-minor', 25], ['summer-storm', 95], ['pathetique-third', 99], ['rachmaninoff-c-sharp-minor', 81], ['raindrop-prelude', 58], ['dreams-pt-2', 67], ['stronger', 63], ['cradles', 49]].map(([song, from]) => [
+  ...Object.fromEntries([['turkish-march', 112], ['carol-of-the-bells', 90], ['bella-ciao', 62], ['la-campanella', 90], ['rachmaninoff-g-minor', 25], ['summer-storm', 95], ['pathetique-third', 99], ['rachmaninoff-c-sharp-minor', 81], ['raindrop-prelude', 58], ['waltz-e-minor', 93], ['mazeppa', 118], ['nocturne-d-flat', 26], ['nocturne-c-minor', 49], ['dreams-pt-2', 67], ['stronger', 63], ['cradles', 49]].map(([song, from]) => [
     `${song} stays clear of clipping in its loudest passage with every volume at full`, [{ query: '?test&auto' }, async (page) => {
       await performFrom(page, song, 'hard', from);
       await wait(600);
@@ -592,7 +592,7 @@ const tests = {
     assert.ok((await seen()).length > 40);
     await page.keyboard.press('/');
     await page.keyboard.type('chopin noct');
-    assert.deepEqual(await seen(), ['nocturne', 'nocturne-c-sharp-minor']);
+    assert.deepEqual(await seen(), ['nocturne', 'nocturne-c-sharp-minor', 'nocturne-c-minor', 'nocturne-e-minor', 'nocturne-d-flat']);
     await page.keyboard.press('Escape');
     assert.ok((await seen()).length > 40);
     await page.click('[data-song="moonlight"]');

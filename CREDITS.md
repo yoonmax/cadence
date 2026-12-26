@@ -47,7 +47,7 @@ Changes made: passages were chosen, repeated, doubled or transposed (see [`tools
 
 ## Piano classics
 
-All of these pieces are in the public domain in the United States. The note data comes from editions published by the [Mutopia Project](https://www.mutopiaproject.org) and from scores released through MuseScore and collected in [PDMX](https://zenodo.org/records/15571083); the MIDI files are in [`tools/scores`](tools/scores).
+All of these pieces are in the public domain in the United States. The note data comes from editions published by the [Mutopia Project](https://www.mutopiaproject.org) from scores released through MuseScore and collected in [PDMX](https://zenodo.org/records/15571083), and from the Fryderyk Chopin Institute; the MIDI files are in [`tools/scores`](tools/scores).
 
 | Piece | Composer | Edition | License |
 | --- | --- | --- | --- |
@@ -91,10 +91,37 @@ All of these pieces are in the public domain in the United States. The note data
 | Raindrop Prelude, Prelude in D♭ major, Op. 28 No. 15 | Frédéric Chopin | [MuseScore 886436](https://musescore.com/user/2526511/scores/886436), abequinn | Public domain |
 | Waltz in C♯ minor, Op. 64 No. 2 | Frédéric Chopin | [MuseScore 5345085](https://musescore.com/user/79871/scores/5345085), theclarkster | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Arabesque No. 1, Deux arabesques, L. 66 | Claude Debussy | [Mutopia 1777](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1777), Keith OHara | Public domain |
+| Torrent Étude, Étude in C♯ minor, Op. 10 No. 4 | Frédéric Chopin | [MuseScore 5820504](https://musescore.com/user/33306646/scores/5820504), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Ocean Étude, Étude in C minor, Op. 25 No. 12 | Frédéric Chopin | [MuseScore 3884596](https://musescore.com/user/1985431/scores/3884596), jgutheil | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Winter Wind Étude, Étude in A minor, Op. 25 No. 11 | Frédéric Chopin | [MuseScore 6033733](https://musescore.com/user/33306646/scores/6033733), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Nocturne in C minor, Op. 48 No. 1 | Frédéric Chopin | [MuseScore 6224476](https://musescore.com/user/33306646/scores/6224476), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Pathétique, 2nd movement, Sonata No. 8, Op. 13, Adagio cantabile | Ludwig van Beethoven | [MuseScore 6428530](https://musescore.com/user/3797871/scores/6428530), Y.Murakami@TYO | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Waltz in A minor, B. 150 | Frédéric Chopin | [MuseScore 6237086](https://musescore.com/user/30544023/scores/6237086), Robo Ulbricht | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Minute Waltz, Waltz in D♭ major, Op. 64 No. 1 | Frédéric Chopin | [MuseScore 5305991](https://musescore.com/user/18424101/scores/5305991), RF2006 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Gnossienne No. 1, Trois Gnossiennes | Erik Satie | [MuseScore 5179301](https://musescore.com/user/22713506/scores/5179301), Didier RAZON | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Hungarian Dance No. 5, WoO 1 No. 5 | Johannes Brahms | [MuseScore 6170806](https://musescore.com/user/30572986/scores/6170806), PDScores | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Dance of the Sugar Plum Fairy, The Nutcracker, Op. 71 | Pyotr Ilyich Tchaikovsky | [MuseScore 1270291](https://musescore.com/user/4541811/scores/1270291), rketchum | Public domain |
+| Tempest, 3rd movement, Sonata No. 17, Op. 31 No. 2, Allegretto | Ludwig van Beethoven | [MuseScore 6360575](https://musescore.com/user/30572986/scores/6360575), PDScores | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Mazeppa, Transcendental Étude No. 4, S. 139 | Franz Liszt | [MuseScore 2221471](https://musescore.com/user/1397281/scores/2221471), mooing | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Sonata in C, Piano Sonata No. 16, K. 545, first movement | Wolfgang Amadeus Mozart | [MuseScore 539](https://musescore.com/user/5/scores/539), Nicolas | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Invention No. 13, Invention in A minor, BWV 784 | Johann Sebastian Bach | [MuseScore 5650629](https://musescore.com/user/11652586/scores/5650629), BreezePiano | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Minuet in G, BWV Anh. 114 | Christian Petzold | [MuseScore 53447](https://musescore.com/user/35348/scores/53447), Andre Laubner | Public domain |
+| Prelude in E minor, Op. 28 No. 4 | Frédéric Chopin | [MuseScore 6261482](https://musescore.com/user/33306646/scores/6261482), venson72150 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Nocturne in E minor, Op. 72 No. 1 | Frédéric Chopin | [MuseScore 5037212](https://musescore.com/user/24069/scores/5037212), hmscomp | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Nocturne in D♭ major, Op. 27 No. 2 | Frédéric Chopin | [MuseScore 4910730](https://musescore.com/user/24069/scores/4910730), hmscomp | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Ballade No. 4, Ballade in F minor, Op. 52 | Frédéric Chopin | [MuseScore 970761](https://musescore.com/user/24069/scores/970761), hmscomp | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Funeral March, Sonata No. 2, Op. 35, third movement | Frédéric Chopin | [MuseScore 5649694](https://musescore.com/user/3797871/scores/5649694), Y.Murakami@TYO | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Grande valse brillante, Waltz in E♭ major, Op. 18 | Frédéric Chopin | [MuseScore 5833250](https://musescore.com/user/50070/scores/5833250), Caters | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Waltz in E minor, B. 56 | Frédéric Chopin | [MuseScore 519196](https://musescore.com/user/1092661/scores/519196), Inna Xyez | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Military Polonaise, Polonaise in A major, Op. 40 No. 1 | Frédéric Chopin | [First edition, 040-1a-BH-001](https://github.com/pl-wnifc/humdrum-chopin-first-editions), The Fryderyk Chopin Institute | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Changes made: some pieces are excerpted and repeats are omitted (each song's `extent` says which bars are used). Tempo, dynamics and pedaling were added, melodies were separated from their accompaniment, and the notes were arranged for four keys.
 
 Winter, Summer and Eine kleine Nachtmusik were reduced from the string parts to two hands, and the William Tell Overture and Danse Macabre from the orchestral score. Beethoven’s Fifth is a published piano reduction. The Lacrimosa is Sigismond Thalberg’s piano version.
+
+The Military Polonaise comes from *First Editions of Fryderyk Chopin’s Music*, copyright 2017–2021 The Fryderyk Chopin Institute (https://nifc.pl), https://chopinscores.org, https://github.com/pl-wnifc/humdrum-chopin-first-editions, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its Humdrum text was converted to MIDI, and repeats were left out.
+
+The Minuet in G is from the Notebook for Anna Magdalena Bach and was long thought to be Bach’s own; it is by Christian Petzold.
 
 **Share-alike:** song data and audio that derive from share-alike editions are offered under the same license as the edition.
 

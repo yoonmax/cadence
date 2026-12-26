@@ -64,6 +64,29 @@ const OPENINGS = {
   'raindrop-prelude': 'F5 C#5 Ab4 Ab3 Ab3 Bb4 C5 Ab3 Ab3 Bb3 Ab3 C#5 F#4 Eb5 Ab4 F5 Bb4 F#5',
   'waltz-c-sharp-minor': 'Ab4 E5 E4 E4 G4 Eb5 C#4 C#4 Ab2 F#4 Ab4 B4 F#4 A4 F#4 Ab4 F#4 Eb5',
   'arabesque-no-1': 'C#4 C#5 E5 F#5 Ab5 Eb5 B4 B3 A3 A4 C#5 Eb5 E5 B4 Ab4 Ab3 C#4 C#5',
+  'torrent-etude': 'Ab4 Ab5 F#5 E5 Eb5 C#5 C#6 Eb5 C5 C#5 Eb5 E5 C#5 Eb5 E5 F#5 Eb5 E5',
+  'ocean-etude': 'Eb3 G3 Eb4 Eb4 G4 Eb5 Eb5 G5 Eb6 G5 Eb5 Eb5 G4 Eb4 Eb4 G3 D3 Ab3',
+  'winter-wind-etude': 'E4 E4 E4 E4 F4 E4 C4 E4 C4 E4 C4 E4 C4 E4 C4 E4 C4 F4',
+  'nocturne-c-minor': 'C3 G5 C3 Ab5 B2 G5 D5 Eb5 F5 Eb5 D5 Eb5 F5 G5 C5 C5 C5 D5',
+  'pathetique-second': 'Ab3 C4 Eb3 Ab3 Eb3 G3 Bb3 Eb3 G3 Eb3 Ab3 Eb4 Eb3 Ab3 Eb3 Bb3 Eb3 Bb3',
+  'waltz-a-minor': 'E4 A4 B4 C5 C5 D5 E5 F5 F4 B4 C5 D5 A5 G5 F5 E5 F5 E5',
+  'minute-waltz': 'Ab4 Bb4 Ab4 G4 Ab4 C5 Bb4 G4 Ab4 Bb4 Ab4 C5 Bb4 G4 Ab4 C5 Bb4 G4',
+  'gnossienne-no-1': 'A3 E5 G5 F#5 E5 E5 Eb5 E4 E5 Eb5 E4 A3 E5 G5 F#5 E5 G5 A5',
+  'hungarian-dance-no-5': 'D4 D3 D2 G4 Bb4 D3 D2 G4 F#4 Eb3 C2 G4 A4 G4 D3 D2 D3 Eb4',
+  'sugar-plum-fairy': 'E3 B3 E4 E3 C4 F#4 E3 C#4 G4 E3 C4 Eb4 E3 B3 E4 E3 C4 F#4',
+  'tempest-third': 'A4 F5 E5 D5 A3 D4 A4 F5 E5 D5 A3 D4 A4 F5 E5 D5 A3 D4',
+  'mazeppa': 'E6 Bb6 E5 B5 F6 B4 A4 Eb5 F#5 C6 C#5 G5 C#4 Ab4 D5 Ab3 Eb4 A4',
+  'mozart-sonata-in-c': 'C5 G4 E4 G4 E5 G4 G5 G4 B4 G4 F4 C5 D5 C5 G4 E4 G4 A5',
+  'invention-no-13': 'A2 E4 A4 C5 B4 E4 B4 D5 C5 E3 E5 C4 Ab4 E3 E5 D4 A4 E4',
+  'minuet-in-g': 'D5 G4 A4 B4 C5 D5 G4 G4 E5 C5 B4 C5 D5 E5 F#5 G5 G4 G4',
+  'prelude-e-minor': 'B3 B4 B4 E4 E4 E4 E4 E4 C5 E4 B4 E4 E4 E4 Eb4 Eb4 C5 Eb4',
+  'nocturne-e-minor': 'E2 B2 G3 E3 C4 B3 E2 B2 G3 E3 C4 B3 B4 G5 B2 G3 E3 C4',
+  'nocturne-d-flat': 'C#2 F4 Ab3 F4 C#4 F3 C#3 F4 Ab3 F4 C#4 F3 F5 F4 Ab3 F4 C#4 F3',
+  'ballade-no-4': 'G4 G5 G4 G5 G4 G5 G4 G5 G4 G5 G4 G5 G4 G5 G4 G5 G4 G5',
+  'funeral-march': 'F3 Bb3 F#3 Bb3 Bb3 F3 Bb3 C#3 F3 Bb3 F#3 Bb3 Bb3 F3 Bb3 C#3 F3 Bb3',
+  'grande-valse-brillante': 'Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 Bb4 D5 Eb5',
+  'waltz-e-minor': 'B2 Eb3 E3 G3 E4 B3 G3 F#3 G3 B3 G4 E4 B3 Bb3 B3 E4 B4 G4',
+  'military-polonaise': 'C#4 A4 C#4 E4 C#4 E4 C#4 E4 D4 F#4 D4 Ab4 D4 A4 D4 B4 C#4 C#5',
   'canon-in-d': 'D3 A2 B2 F#2 G2 D2 G2 A2 F#5 E5 D5 C#5 B4 A4 B4 C#5',
 };
 
@@ -80,7 +103,7 @@ describe.each(library.map((s) => [s.id]))('%s', (id) => {
     }
     expect(song.key).toBeTruthy();
     expect(song.source.license).toMatch(/Public Domain|CC BY|CC0/);
-    expect(song.source.url).toMatch(/^https:\/\/(www\.mutopiaproject\.org|musescore\.com\/user)\//);
+    expect(song.source.url).toMatch(/^https:\/\/(www\.mutopiaproject\.org|musescore\.com\/user|github\.com\/pl-wnifc)\//);
   });
 
   it('opens with the notes of the published score', () => {

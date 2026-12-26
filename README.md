@@ -147,6 +147,29 @@ These are the original recordings, each played from its opening to the end of it
 | Raindrop Prelude | Chopin | The theme, part of the storm and the ending | 2 | 4 | 6 |
 | Waltz in C♯ minor | Chopin | Excerpt of all three themes | 2 | 6 | 8 |
 | Arabesque No. 1 | Debussy | The first section and the ending | 2 | 5 | 8 |
+| Torrent Étude | Chopin | Complete | 3 | 7 | 10 |
+| Ocean Étude | Chopin | Complete | 3 | 7 | 10 |
+| Winter Wind Étude | Chopin | The opening, the return and the ending | 2 | 6 | 8 |
+| Nocturne in C minor | Chopin | The opening, part of the chorale and its return | 2 | 5 | 7 |
+| Pathétique, 2nd movement | Beethoven | The theme, its last return and the ending | 2 | 4 | 6 |
+| Waltz in A minor | Chopin | Complete | 2 | 6 | 6 |
+| Minute Waltz | Chopin | Complete | 3 | 6 | 9 |
+| Gnossienne No. 1 | Satie | Each theme once, and the ending | 1 | 3 | 4 |
+| Hungarian Dance No. 5 | Brahms | Complete | 3 | 7 | 8 |
+| Dance of the Sugar Plum Fairy | Tchaikovsky | Complete | 2 | 6 | 7 |
+| Tempest, 3rd movement | Beethoven | The first part and the ending | 2 | 5 | 9 |
+| Mazeppa | Liszt | The first ride, the last one and the ending | 2 | 6 | 8 |
+| Sonata in C | Mozart | The first movement, without repeats | 2 | 7 | 9 |
+| Invention No. 13 | Bach | Complete | 3 | 4 | 7 |
+| Minuet in G | Petzold | Complete | 2 | 5 | 6 |
+| Prelude in E minor | Chopin | Complete | 2 | 3 | 5 |
+| Nocturne in E minor | Chopin | The opening, the reprise and the ending | 2 | 5 | 8 |
+| Nocturne in D♭ major | Chopin | The theme, the last climax and the ending | 2 | 5 | 7 |
+| Ballade No. 4 | Chopin | The opening theme and the coda | 2 | 5 | 9 |
+| Funeral March | Chopin | The march and part of the trio | 2 | 4 | 6 |
+| Grande valse brillante | Chopin | The main themes and the coda | 3 | 6 | 9 |
+| Waltz in E minor | Chopin | The main themes and the coda | 2 | 5 | 8 |
+| Military Polonaise | Chopin | The theme, part of the trio and the return | 2 | 5 | 7 |
 
 The notes of the popular songs and classics come from published editions and from piano arrangements their authors released for free use, and the sound is a sampled Yamaha C5 grand. Those popular songs are in the public domain in the United States, but some are still protected in other countries. Sources and licenses are in [CREDITS.md](CREDITS.md).
 
