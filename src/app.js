@@ -114,12 +114,21 @@ export class App {
   // Opens a screen of the new kind: { node, show, hide, place, keyDown }.
   show(name, given = {}) {
     const next = this.views[name];
+    if (this.screen === 'menu') this.opener = document.activeElement;
+    this.dressNow();
     if (this.view && this.view !== next) this.view.hide?.();
     if (this.screen !== name) this.trail.push(this.screen);
     this.view = next;
     this.go(name);
-    next.show(given);
-    next.place?.(this.stage);
+    this.enter(given);
+  }
+
+  // A screen with no first thing to press still takes the keyboard from the one before.
+  enter(given) {
+    const { view } = this;
+    view.show(given);
+    view.place?.(this.stage);
+    if (this.view === view && !view.node.contains(document.activeElement)) view.node.focus({ preventScroll: true });
   }
 
   stepBack() {
@@ -130,10 +139,12 @@ export class App {
     if (this.views[to]) {
       this.view = this.views[to];
       this.go(to);
-      this.view.show({});
-      this.view.place?.(this.stage);
+      this.enter({});
     } else if (to === 'library') this.toLibrary();
-    else this.go('menu');
+    else {
+      this.go('menu');
+      (this.menu.contains(this.opener) ? this.opener : this.beginButton).focus({ focusVisible: false });
+    }
   }
 
   buildScreens(root) {
@@ -147,7 +158,10 @@ export class App {
         this.settings.node.close();
         this.calibrate.open();
       },
-      onLesson: () => this.show('teach'),
+      onLesson: () => {
+        this.engine.stopPreview();
+        this.show('teach');
+      },
       onStudio: () => this.show('studio'),
     });
     this.calibrate = new Calibrate({ engine: this.engine, store: this.store, onSaved: (ms) => this.say(`Timing set to ${ms} milliseconds`) });
@@ -178,13 +192,17 @@ export class App {
       import: new ImportView(this.shell), editor: new Editor(this.shell), journey: new Journey(this.shell),
       studio: new Studio(this.shell, { onSettings: () => this.settings.open() }), teach: new Teach(this.shell),
     };
-    for (const [name, view] of Object.entries(this.views)) this.screens[name] = view.node;
+    for (const [name, view] of Object.entries(this.views)) {
+      this.screens[name] = view.node;
+      view.node.tabIndex = -1;
+    }
     root.append(...Object.values(this.screens), this.settings.node, this.calibrate.node, this.credits, this.paused.node, this.practice.node, this.notices.node);
   }
 
   bind() {
     const { input, stage } = this;
     input.laneAt = (x, y) => stage.laneAt(x, y);
+    input.covered = () => Boolean(document.querySelector('dialog[open]'));
     input.canSlide = (lane, at) => this.session?.canSlide(lane, at) ?? false;
     input.onPress = (lane, at, how) => this.press(lane, at, how);
     input.onRelease = (lane, at) => {
@@ -333,11 +351,16 @@ export class App {
   // A stretch chosen in the practice sheet, which opens over the library or a paused piece.
   rehearse(info, level, practice) {
     this.paused.close();
-    if (this.session) this.dropSession();
-    this.play(info, level, { mode: 'practice', practice });
+    const how = { mode: 'practice', practice };
+    // From a paused piece, the same notes again: a playtest's are not saved anywhere yet.
+    if (this.session) {
+      Object.assign(how, { from: this.current.how.from, clips: this.current.clips });
+      this.dropSession();
+    }
+    this.play(info, level, how);
   }
 
-  // how: { mode, practice, replay, duel, set, run, order }. See Conductor.
+  // how: { mode, practice, replay, duel, set, run, order, from, clips }. See Conductor.
   async play(info, level, how = {}) {
     const token = ++this.token;
     this.loading = true;
@@ -350,7 +373,7 @@ export class App {
     this.library.setLoading(0);
     try {
       const [clips] = await Promise.all([
-        this.engine.loadSong(info.id, (p) => token === this.token && this.library.setLoading(p)),
+        how.clips ?? this.engine.loadSong(info.id, (p) => token === this.token && this.library.setLoading(p)),
         this.engine.shared,
       ]);
       const ready = await this.conductor.prepare(info, level, clips, how);
@@ -624,7 +647,7 @@ export class App {
     }
     if (!climb || rate >= 1 || pass.summary.accuracy < 0.95) return;
     this.dropSession();
-    this.play(info, level, { ...how, practice: { ...how.practice, rate: Math.min(1, Math.round((rate + 0.05) * 100) / 100) } });
+    this.play(info, level, { ...how, clips: this.current.clips, practice: { ...how.practice, rate: Math.min(1, Math.round((rate + 0.05) * 100) / 100) } });
   }
 
   // The light has gone out. A moment to feel it before the results.
@@ -822,10 +845,16 @@ export class App {
     const { look } = this.store;
     this.song = song;
     clearTimeout(this.dressing);
-    const change = () => this.stage.setEnvironment(look.shuffle ? this.surprise(song) : look.adaptive ? pairedWith(song) : look.env, instant);
+    this.dressing = setTimeout(() => this.dressNow(), 420);
+    this.change = () => this.stage.setEnvironment(look.shuffle ? this.surprise(song) : look.adaptive ? pairedWith(song) : look.env, instant);
     // Moving quickly through the library should not build every environment on the way.
-    if (instant || this.screen === 'play') change();
-    else this.dressing = setTimeout(change, 420);
+    if (instant || this.screen === 'play') this.dressNow();
+  }
+
+  dressNow() {
+    clearTimeout(this.dressing);
+    this.change?.();
+    this.change = null;
   }
 
   // A different place for every piece, but the same one for as long as that piece is open.

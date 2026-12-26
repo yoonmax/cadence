@@ -46,7 +46,7 @@ Precision, survival and pulse keep their own bests. In survival you start with a
 
 **Replays.** Scored performances are kept on your device and play back exactly. The best fifteen seconds can be saved as a short film. Films of the NCS recordings and of your own music have no sound, because that sound is not ours to pass on.
 
-**Your scores stay with you.** There are no accounts and no online leaderboard. Scores, replays, daily and weekly challenges and unlocked looks live in this browser, and settings can save them to a file and bring them back on another device.
+**Your scores stay with you.** There are no accounts and no online leaderboard. Scores, replays, challenges and unlocked looks live in this browser. Settings can save everything but the replays and your own music to a file, and bring it back on another device.
 
 **A journey.** Each piece grows from *new* to *mastered* as you play it better. Finished pieces, ranks and long runs also earn some of the looks below. A challenge a day and one a week come from the date itself, so everyone gets the same ones.
 

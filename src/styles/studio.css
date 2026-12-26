@@ -618,6 +618,18 @@
   }
 }
 
+@media (max-width: 820px) and (min-aspect-ratio: 6 / 5) {
+  .studio-actions {
+    right: 6px;
+    gap: 0;
+  }
+
+  .studio-actions .quiet {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+}
+
 @media (max-height: 520px) and (min-aspect-ratio: 6 / 5) {
   .studio {
     --side: min(36vw, 300px);

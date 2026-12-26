@@ -11,7 +11,6 @@ import '../styles/journey.css';
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const SHELF_ORDER = ['ncs', 'popular', 'classics', 'yours'];
 const KIND_NAMES = { env: 'place', keys: 'keys', notes: 'notes', hits: 'touch', lanes: 'lanes', trail: 'trail' };
-const WAIT = 20000;
 
 const plural = (n, word, many = `${word}s`) => `${grouped(n)} ${n === 1 ? word : many}`;
 
@@ -142,22 +141,27 @@ export class Journey {
   }
 
   hide() {
-    clearTimeout(this.waiting);
+    this.settle?.();
   }
 
   place() {
     this.draw();
   }
 
-  start(button, entry, level, how) {
+  // The button waits with the piece, and is itself again once it plays, fails or is left.
+  async start(button, entry, level, how) {
+    this.settle?.();
     const label = button.textContent;
     button.textContent = 'loading';
     button.disabled = true;
-    this.waiting = setTimeout(() => {
+    const settle = () => {
       button.textContent = label;
       button.disabled = false;
-    }, WAIT);
-    this.shell.play(entry, level, how);
+      if (this.settle === settle) this.settle = null;
+    };
+    this.settle = settle;
+    await this.shell.play(entry, level, how);
+    if (this.settle === settle) settle();
   }
 
   fillChallenges() {

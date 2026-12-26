@@ -153,6 +153,7 @@ void main() {
 const SKY = `
 uniform sampler2D banks;
 uniform float glow, playing;
+uniform vec4 lanes;
 
 // Where the sun sits, in view space.
 vec2 sunAt() {
@@ -253,8 +254,8 @@ void main() {
   // This is a bright sky, so in play it steps back by itself, over a margin much wider than the
   // lanes. Left to the engine's shade alone, the crests would show where it starts.
   if (playing > 0.001) {
-    float phone = smoothstep(0.6, 0.95, field.z / size.x);
-    float off = abs(uv.x * size.x - field.x - field.z * 0.5) / max(field.z, 1.0);
+    float phone = smoothstep(0.6, 0.95, lanes.z / size.x);
+    float off = abs(uv.x * size.x - lanes.x - lanes.z * 0.5) / max(lanes.z, 1.0);
     float column = 1.0 - smoothstep(0.20, 1.45, off);
     // A phone is all lanes and the engine shades it evenly, so it needs little help here.
     float held_ = playing * mix(column, 0.18, phone);
@@ -287,7 +288,7 @@ export default {
     let glow = 1;
     let lost = false;
     let playing = -1;
-    const more = { banks: rough, glow: 1, playing: 0 };
+    const more = { banks: rough, glow: 1, playing: 0, lanes: new Float32Array(4) };
 
     const sculpt = (scene) => {
       const out = gl.getParameter(gl.FRAMEBUFFER_BINDING);
@@ -318,7 +319,10 @@ export default {
         const swell = 1 + 0.35 * scene.drop * (scene.calm ? 0.2 : 1) + 0.2 * scene.build + 0.12 * scene.combo;
         glow += (swell - glow) * (1 - Math.exp(-scene.dt * 1.6));
         more.glow = glow;
-        const at = scene.field.w > 0 ? 1 : 0;
+        const { field } = scene;
+        const at = field.w > 0 ? 1 : 0;
+        // Where the lanes last were, while the sky comes forward again after them.
+        if (at) more.lanes.set([field.x, field.y, field.w, field.h]);
         playing = playing < 0 ? at : playing + (at - playing) * (1 - Math.exp(-scene.dt * 3));
         more.playing = playing;
         sky.draw(scene, more);

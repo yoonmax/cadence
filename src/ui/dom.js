@@ -32,6 +32,11 @@ export function keyName(code) {
 
 export function dialog(name, ...children) {
   const node = h(`dialog.sheet.${name}`, {}, h('div.sheet-body', {}, ...children));
+  const title = node.querySelector('h1, h2');
+  if (title) {
+    title.id ||= `${name}-title`;
+    node.setAttribute('aria-labelledby', title.id);
+  }
   node.addEventListener('pointerdown', (e) => {
     if (e.target === node) node.close();
   });

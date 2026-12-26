@@ -12,6 +12,8 @@ export class Input {
     this.onPress = () => {};
     this.onRelease = () => {};
     this.laneAt = () => -1;
+    // True while a sheet is open: its sliders and buttons have the keyboard to themselves.
+    this.covered = () => false;
     // Asked when a finger slides across keys: may this lane be sounded by sliding?
     this.canSlide = () => false;
     window.addEventListener('keydown', (e) => this.keyDown(e));
@@ -37,7 +39,7 @@ export class Input {
   }
 
   keyDown(event) {
-    if (!this.enabled || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!this.enabled || this.covered() || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     const lane = this.laneForKey(event.code);
     if (lane < 0) return;
     event.preventDefault();

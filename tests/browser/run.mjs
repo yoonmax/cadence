@@ -364,6 +364,86 @@ const tests = {
     await page.waitForFunction(() => window.cadence.screen === 'play' && window.cadence.session, null, { timeout: 8000 });
   }],
 
+  'a sheet opened from the menu has the keyboard to itself, and every sheet has a name': [{}, async (page) => {
+    await page.locator('.menu .corner button', { hasText: 'settings' }).click();
+    const speed = page.locator('.settings input[aria-label="note speed"]');
+    const before = Number(await speed.inputValue());
+    await speed.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    assert.ok(Number(await speed.inputValue()) > before);
+    await page.keyboard.press('KeyD');
+    assert.equal(await page.evaluate(() => window.cadence.stage.keys[0].held), false);
+    const nameless = await page.evaluate(() => [...document.querySelectorAll('dialog')]
+      .filter((d) => !d.getAttribute('aria-label') && !document.getElementById(d.getAttribute('aria-labelledby'))?.textContent).map((d) => d.className));
+    assert.deepEqual(nameless, []);
+    await page.keyboard.press('Escape');
+    await page.locator('.menu .corner button', { hasText: 'appearance' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.studio.on');
+    assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest('.studio'))), true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.menu.on');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'appearance');
+  }],
+  'a journey button can be used again after leaving, and the studio marks the place on screen': [{}, async (page) => {
+    await page.evaluate(() => {
+      const app = window.cadence;
+      app.store.introduced = true;
+      app.go('library');
+      app.library.show();
+      app.show('journey');
+    });
+    const button = page.locator('.j-challenge button').first();
+    const label = await button.textContent();
+    await button.click();
+    await page.waitForFunction(() => window.cadence.session, null, { timeout: 15000 });
+    await page.evaluate(() => {
+      window.cadence.toLibrary();
+      window.cadence.show('journey');
+    });
+    assert.equal(await button.isEnabled(), true);
+    assert.equal(await button.textContent(), label);
+    const [marked, drawn] = await page.evaluate(() => {
+      const app = window.cadence;
+      Object.assign(app.store.look, { adaptive: true, shuffle: false });
+      app.go('library');
+      const now = app.stage.backdrop.wanted;
+      app.selected(app.songs.find((s) => { app.dress(s); app.dressNow(); return app.stage.backdrop.wanted !== now; }), { quiet: true });
+      app.show('studio');
+      const row = app.views.studio.rows.find(({ slot, node }) => slot === 'env' && node.getAttribute('aria-checked') === 'true');
+      return [row?.item.id, app.stage.backdrop.wanted];
+    });
+    assert.equal(marked, drawn);
+    await page.waitForTimeout(600);
+    assert.equal(await page.evaluate(() => window.cadence.stage.backdrop.wanted), drawn);
+  }],
+  'practising part of a playtest keeps the unsaved notes and the way back': [{}, async (page) => {
+    await page.evaluate(async () => {
+      const app = window.cadence;
+      await app.wake();
+      app.store.introduced = true;
+      const entry = app.songs.find((s) => s.id === 'ode-to-joy');
+      const kept = await app.engine.loadSong(entry.id);
+      const data = structuredClone(kept.data);
+      data.charts.easy.notes.splice(0, 3);
+      window.edited = data.charts.easy.notes.length;
+      window.wentTo = null;
+      app.backTo = (name) => { window.wentTo = name; app.dropSession(); app.toLibrary(); };
+      await app.play(entry, 'easy', { mode: 'practice', practice: { from: 0, to: data.duration, rate: 1 }, from: 'editor', clips: { ...kept, data } });
+    });
+    await page.waitForFunction(() => window.cadence.session?.phase === 'playing', null, { timeout: 12000 });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      const app = window.cadence;
+      app.rehearse(app.current.info, 'easy', { from: 0, to: app.current.data.duration, rate: 1 });
+    });
+    await page.waitForFunction(() => window.cadence.session?.phase === 'playing', null, { timeout: 12000 });
+    assert.equal(await page.evaluate(() => window.cadence.session.notes.length === window.edited), true);
+    await page.keyboard.press('Escape');
+    await page.click('.paused .quiet:last-child');
+    assert.equal(await page.evaluate(() => window.wentTo), 'editor');
+  }],
   'a challenge keeps the rules it was made with, and waits for the piece being played': [{}, async (page) => {
     await performFrom(page, 'ode-to-joy', 'easy', 66, { mode: 'survival' }, true);
     await startBot(page, 0);
