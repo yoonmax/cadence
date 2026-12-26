@@ -34,7 +34,7 @@ export class Results {
     }, 'correct it');
   }
 
-  show(song, level, summary, isBest, had) {
+  show({ info: song, level, summary, best: isBest, had }) {
     this.song.textContent = song.title;
     this.level.textContent = `${song.composer}, ${level}`;
     this.rank.textContent = summary.rank;

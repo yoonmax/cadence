@@ -1,13 +1,21 @@
 import { AudioEngine } from './audio/engine.js';
+import { Conductor, Metronome, bellRate } from './conductor.js';
 import { trackFor } from './audio/listener.js';
 import { loadJson } from './audio/loader.js';
+import { ACHIEVEMENTS, isUnlocked, settle } from './data/progress.js';
+import { Vault } from './data/vault.js';
+import { ReplayError, fromLink, scoreKey, simulate, toLink } from './game/replay.js';
+import { modeFor } from './game/modes.js';
+import { unpackSong } from './game/song.js';
+import { recordRun } from './game/runs.js';
 import { Session } from './game/session.js';
 import { Input } from './input/input.js';
 import { Stage } from './render/stage.js';
-import { pairedWith } from './look/registry.js';
+import { COSMETICS, ENVIRONMENTS, pairedWith } from './look/registry.js';
 import { Store } from './store.js';
 import { Calibrate } from './ui/calibrate.js';
 import { creditsDialog } from './ui/credits.js';
+import { duelDialog } from './ui/duel.js';
 import { dialog, h, keyName } from './ui/dom.js';
 import { exportImage } from './ui/export.js';
 import { Hud } from './ui/hud.js';
@@ -15,12 +23,15 @@ import { Library } from './ui/library.js';
 import { Results } from './ui/results.js';
 import { Notices } from './ui/notice.js';
 import { Settings } from './ui/settings.js';
+import { giveTouch } from './ui/touch.js';
 import { download, share } from './share.js';
 
 const BASE = import.meta.env.BASE_URL;
 const params = new URLSearchParams(location.search);
 // Do, re, mi, sol: the menu's keys already make music.
 const MENU_PITCHES = [1, 9 / 8, 5 / 4, 3 / 2];
+const HOLD_RESTART = 400;    // milliseconds R is held before the piece starts over
+const BETWEEN = 2600;        // the breath between two pieces of a run
 
 export class App {
   static async start(canvas, root) {
@@ -35,6 +46,11 @@ export class App {
     this.songs = songs;
     this.store = new Store();
     this.engine = new AudioEngine(this.store.settings, Object.fromEntries([['piano', piano], ...songs.map((s) => [s.id, s.v])]));
+    this.vault = new Vault();
+    this.engine.local = (id) => (id.startsWith('my-') ? this.ownSong(id) : null);
+    this.conductor = new Conductor({ store: this.store, engine: this.engine, vault: this.vault, songs });
+    this.metronome = new Metronome(this.engine);
+    settle(this.store, { songs });
     this.stage = new Stage(canvas, this.store.settings, this.store.look);
     this.input = new Input(canvas, this.store.settings);
     this.announcer = document.getElementById('announce');
@@ -52,6 +68,10 @@ export class App {
     requestAnimationFrame((t) => this.frame(t));
     if (params.has('song')) this.jump();
     if (params.has('test')) window.cadence = this;
+    giveTouch(root, this.engine);
+    this.gatherOwn();
+    window.addEventListener('hashchange', () => this.readLink());
+    this.readLink();
   }
 
   // What every screen may ask of the rest of the game.
@@ -59,12 +79,15 @@ export class App {
     const { store, engine, stage } = this;
     this.notices = new Notices({ sound: (name) => engine.effect(name, { level: 0.5 }), say: (text) => this.say(text) });
     return {
-      store, engine, stage, download, share,
+      store, engine, stage, vault: this.vault, download, share,
       songs: this.songs,
       entry: (id) => this.songs.find((s) => s.id === id) ?? null,
       open: (name, given) => this.show(name, given),
       back: () => this.stepBack(),
       play: (entry, level, how) => this.play(entry, level, how),
+      watch: (replay) => this.watch(replay),
+      challenge: (replay) => this.challenge(replay),
+      gatherOwn: () => this.gatherOwn(),
       say: (text) => this.say(text),
       notice: (item) => this.notices.add(item),
       sound: (name, options) => engine.effect(name, options),
@@ -120,7 +143,7 @@ export class App {
     });
     this.hud = new Hud({ onPause: () => this.pause() });
     this.results = new Results({
-      onAgain: () => this.play(this.current.info, this.current.level),
+      onAgain: () => this.again(),
       onLibrary: () => this.toLibrary(),
       onMenu: () => this.toMenu(),
       onImage: () => exportImage(this.stage, this.current),
@@ -164,11 +187,18 @@ export class App {
         this.engine.stopPreview(0.1);
       }
     });
+    window.addEventListener('keyup', (e) => e.code === 'KeyR' && clearTimeout(this.holding));
     window.addEventListener('keydown', (e) => {
-      if (e.code !== 'Escape' || document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (e.code === 'KeyR' && !e.repeat && this.screen === 'play' && this.session && !this.store.settings.keys.includes('KeyR')) {
+        this.holding = setTimeout(() => this.screen === 'play' && this.session && this.restart(), HOLD_RESTART);
+      }
+      if (this.view?.keyDown?.(e)) return;
+      if (e.code !== 'Escape') return;
       // Otherwise the same key press goes on to dismiss the sheet it just opened.
       e.preventDefault();
-      if (this.screen === 'play') this.pause();
+      if (this.screen === 'play' && !this.session && this.current?.how.run) this.endRun();
+      else if (this.screen === 'play') this.pause();
       else if (this.view) this.stepBack();
       else if (this.screen === 'library') this.back();
       else if (this.screen === 'results') this.toLibrary();
@@ -260,60 +290,147 @@ export class App {
     this.previewTimer = setTimeout(() => this.screen === 'library' && this.engine.startPreview(song.id), 260);
   }
 
-  async play(info, level) {
+  // how: { mode, practice, replay, duel, set, run, order }. See Conductor.
+  async play(info, level, how = {}) {
     const token = ++this.token;
+    how = { mode: 'standard', ...how };
     clearTimeout(this.previewTimer);
     clearTimeout(this.prefetchTimer);
     await this.wake();
-    this.engine.effect('choose', { level: 0.5 });
+    if (!how.run) this.engine.effect('choose', { level: 0.5 });
+    if (modeFor(how.mode).run && !how.run) info = this.conductor.startRun(info, level, how);
     this.library.setLoading(0);
     try {
       const [clips] = await Promise.all([
         this.engine.loadSong(info.id, (p) => token === this.token && this.library.setLoading(p)),
         this.engine.shared,
       ]);
+      const ready = await this.conductor.prepare(info, level, clips, how);
       if (token !== this.token) return;
       this.library.setLoading(null);
       this.engine.stopPreview(0.6);
-      this.current = { info, level, data: clips.data, clips };
+      this.current = { info, level, data: clips.data, clips, how, ready };
       this.open();
     } catch (error) {
-      console.error(error);
       if (token !== this.token) return;
       this.library.setLoading(null);
-      this.library.best.textContent = 'could not load this piece. check your connection and try again.';
+      if (error instanceof ReplayError) this.notices.add({ title: 'this cannot be played back', line: error.message });
+      else {
+        console.error(error);
+        this.library.best.textContent = 'could not load this piece. check your connection and try again.';
+      }
+      if (how.run?.pieces.length) this.endRun();
+      else if (this.screen === 'play') this.toLibrary();
     }
   }
 
   open() {
-    const { data, clips, level } = this.current;
+    const { data, clips, level, info, ready, how } = this.current;
     const auto = params.has('auto');
-    this.session = new Session({ engine: this.engine, song: data, level, clips, settings: this.store.settings, auto });
-    this.session
+    const session = new Session({
+      engine: this.engine, song: data, level, clips, settings: this.store.settings, auto, mode: ready.mode, replay: ready.replay, practice: ready.practice,
+    });
+    session.ghost = ready.ghost;
+    this.session = session;
+    this.bell = bellRate(data);
+    this.metronome.rewind(session);
+    session
       .on('judged', (event) => this.judged(event))
       .on('count', (left) => {
         this.hud.beat(left);
         this.stage.countPulse(left);
       })
+      .on('milestone', (count) => this.milestone(count))
+      .on('broken', () => {
+        this.stage.broken?.();
+        this.engine.effect('lost', { level: 0.22 });
+      })
+      .on('health', (value) => {
+        this.stage.setHealth?.(value);
+        this.hud.setHealth?.(value);
+      })
+      .on('fell', (summary) => this.fell(summary))
+      .on('loop', (pass) => this.looped(pass))
       .on('finished', (summary) => this.finish(summary));
-    this.session.performed = { press: (lane) => this.stage.pressKey(lane), release: (lane) => this.stage.releaseKey(lane) };
+    session.performed = { press: (lane) => this.stage.pressKey(lane), release: (lane) => this.stage.releaseKey(lane) };
     this.engine.effect('swell', { level: 0.2 });
-    this.stage.setPalette(this.current.info.palette);
+    this.stage.setPalette(info.palette);
     this.stage.feel.setTrack(null);
-    trackFor(this.current.info.id, clips).then((track) => {
+    trackFor(info.id, clips).then((track) => {
       if (track && this.current?.clips === clips) this.stage.feel.setTrack(track, data.duration);
     });
-    this.stage.beginSong(this.session);
-    this.hud.open(data);
+    this.stage.beginSong(session);
+    this.stage.setHealth?.(1);
+    this.stage.setGhost?.(ready.ghost);
+    this.hud.open(data, { session, ready, how, best: this.store.bestFor(scoreKey(info, level), level) });
     this.go('play');
-    this.dress(this.current.info);
+    this.dress(info);
     this.hud.place(this.stage);
-    this.say(`${data.title}, ${level}. ${this.session.notes.length} notes.`);
+    this.say(`${data.title}, ${level}. ${session.notes.length} notes.`);
+    if (ready.alone) this.notices.add({ title: 'no ghost yet', line: 'play this once and your best will come back to race you' }, true);
     document.activeElement?.blur();
-    this.waiting = !this.store.introduced && !auto;
+    this.waiting = !this.store.introduced && !session.auto && !ready.replay;
     if (this.waiting) {
       this.hud.showIntro(this.store.settings.keys.map(keyName), matchMedia('(pointer: coarse)').matches);
     } else this.beginSoon();
+  }
+
+  // Plays a recording back through the same judge, with whatever look is chosen now.
+  watch(replay) {
+    const info = this.songs.find((s) => s.id === replay.song);
+    if (!info) return;
+    this.play(info, replay.level, { replay });
+  }
+
+  async challenge(replay) {
+    try {
+      const url = toLink(replay);
+      const info = this.songs.find((s) => s.id === replay.song);
+      const how = await share({ title: 'cadence.', text: `can you beat this? ${info.title}, ${replay.level}`, url });
+      if (how === 'copied') this.notices.add({ title: 'challenge link copied', line: 'whoever opens it plays beside your performance' });
+      if (how === 'failed') this.notices.add({ title: 'the link could not be copied' });
+    } catch (error) {
+      this.notices.add({ title: 'this cannot be shared', line: error.message });
+    }
+  }
+
+  // An address ending in #duel= carries someone's performance. Nothing in it is trusted.
+  async readLink() {
+    if (!location.hash.startsWith('#duel=')) return;
+    const { hash } = location;
+    window.history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const replay = fromLink(hash, { songs: this.songs });
+      const entry = this.songs.find((s) => s.id === replay.song);
+      const song = unpackSong(await loadJson(this.engine.url(`${entry.id}/song.json`)));
+      const { summary } = simulate(replay, song.charts[replay.level].notes);
+      const node = duelDialog({ entry, replay: { ...replay, summary }, onAccept: () => this.play(entry, replay.level, { duel: replay }) });
+      if (this.screen === 'play') return;
+      document.getElementById('ui').append(node);
+      node.showModal();
+    } catch (error) {
+      if (!(error instanceof ReplayError)) console.error(error);
+      this.notices.add({ title: 'this challenge could not be opened', line: error instanceof ReplayError ? error.message : 'check your connection and try the link again' });
+    }
+  }
+
+  async ownSong(id) {
+    const kept = await this.vault.getSong(id);
+    if (!kept) throw new Error('This piece is no longer on this device');
+    return { chart: kept.chart, audio: await kept.audio.arrayBuffer() };
+  }
+
+  // Pieces the player brought themselves join the library once the vault has opened.
+  async gatherOwn() {
+    try {
+      const own = (await this.vault.listSongs()).map((kept) => kept.entry);
+      const shipped = this.songs.filter((s) => s.shelf !== 'yours');
+      if (!own.length && shipped.length === this.songs.length) return;
+      this.songs.splice(0, this.songs.length, ...shipped, ...own);
+      this.library.setSongs?.(this.songs);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   beginSoon() {
@@ -334,6 +451,10 @@ export class App {
     }
     this.stage.pressKey(lane);
     if (!this.session) return;
+    if (this.session.playback) {
+      this.stage.releaseKey(lane);
+      return;
+    }
     if (this.waiting) {
       this.waiting = false;
       this.store.introduced = true;
@@ -342,7 +463,7 @@ export class App {
       this.session.begin();
       return;
     }
-    if (how === 'touch' && navigator.vibrate && this.session.phase === 'playing') navigator.vibrate(6);
+    if (how === 'touch' && this.store.settings.haptics && navigator.vibrate && this.session.phase === 'playing') navigator.vibrate(6);
     this.session.press(lane, at);
   }
 
@@ -359,8 +480,45 @@ export class App {
 
   judged(event) {
     this.stage.judged(event);
+    if (event.type === 'hit' && event.grade === 'perfect') this.sparkle();
+    if (this.session?.mode.calm) return;
     if (event.type === 'hit') this.hud.say(event.note.lane, event.grade, event.delta);
     else if (event.type === 'miss') this.hud.say(event.note.lane, 'miss');
+  }
+
+  // Barely there, and never a rattle: quick notes share one.
+  sparkle() {
+    const now = performance.now();
+    if (now - (this.sparkled ?? 0) < 90) return;
+    this.sparkled = now;
+    this.turn = !this.turn;
+    this.engine.effect(this.turn ? 'spark' : 'spark2', { level: 0.13, rate: 0.96 + Math.random() * 0.08 });
+  }
+
+  milestone(count) {
+    this.stage.milestone?.(count);
+    if (this.session?.mode.calm) return;
+    this.hud.milestone?.(count);
+    this.engine.effect('lift', { level: count >= 100 ? 0.34 : 0.22 });
+    this.engine.effect('bell', { level: count >= 100 ? 0.3 : 0.2, rate: this.bell });
+  }
+
+  looped(pass) {
+    const { how, info, level } = this.current;
+    this.stage.rewind?.(this.session);
+    this.metronome.rewind(this.session);
+    this.hud.looped?.(pass);
+    const { climb, rate = 1 } = how.practice;
+    if (!climb || rate >= 1 || pass.summary.accuracy < 0.95) return;
+    this.dropSession();
+    this.play(info, level, { ...how, practice: { ...how.practice, rate: Math.min(1, Math.round((rate + 0.05) * 100) / 100) } });
+  }
+
+  // The light has gone out. A moment to feel it before the results.
+  fell(summary) {
+    this.engine.effect('fall', { level: 0.6 });
+    const { session } = this;
+    setTimeout(() => this.session === session && this.finish(summary), 1500);
   }
 
   pause() {
@@ -376,7 +534,8 @@ export class App {
 
   async resume() {
     await this.wake();
-    if (!this.engine.ready) return;
+    if (!this.engine.ready || !this.session) return;
+    this.metronome.rewind(this.session);
     this.paused.close();
     this.stage.hush.to(0);
     this.input.enabled = true;
@@ -393,26 +552,101 @@ export class App {
 
   leave() {
     this.paused.close();
-    this.toLibrary();
+    const { how } = this.current;
+    if (how.run?.pieces.length) this.endRun();
+    else if (how.replay && this.outcome) {
+      this.dropSession();
+      this.showResults(this.outcome, true);
+    } else this.toLibrary();
   }
 
   finish(summary) {
-    const { info, level, data, clips } = this.current;
-    const had = Boolean(this.store.bestFor(info.id, level));
-    const best = params.has('auto') ? false : this.store.record(info.id, level, summary);
-    this.current.summary = summary;
-    const close = this.engine.ctx.currentTime;
-    for (const [delay, midi, sample, gain] of data.ending) {
-      this.engine.playTone(clips.piano, { midi, sample, gain }, { at: close + delay, until: close + delay + 4, level: 0.75 });
+    const { info, level, data, clips, how } = this.current;
+    const { session } = this;
+    if (!summary.fell) {
+      const close = this.engine.ctx.currentTime;
+      for (const [delay, midi, sample, gain] of data.ending) {
+        this.engine.playTone(clips.piano, { midi, sample, gain }, { at: close + delay, until: close + delay + 4, level: 0.75 });
+      }
+      this.engine.stopBacking(1.6);
     }
-    this.engine.stopBacking(1.6);
+    const auto = params.has('auto');
+    const outcome = this.conductor.conclude({ session, info, level, how, summary, auto });
+    this.current.summary = summary;
     this.stage.endSong();
     this.session = null;
-    this.results.show(info, level, summary, best, had);
+    if (how.replay && this.outcome) {
+      this.showResults(this.outcome, true);
+      return;
+    }
+    if (how.run) {
+      how.run.add(info, summary, data.duration);
+      this.finishedPiece = { info, level, how, summary, song: data };
+      const next = this.conductor.nextPiece(how);
+      if (next) {
+        this.betweenPieces(next, level, how, summary);
+        return;
+      }
+      outcome.runBest = recordRun(this.store, how.run);
+    }
+    this.showResults(outcome);
+  }
+
+  betweenPieces(next, level, how, summary) {
+    this.notices.add({ title: `${summary.score.toLocaleString('en-US')} points`, line: `next, ${next.title}` }, true);
+    this.engine.prefetch(next.id);
+    const token = ++this.token;
+    this.startTimer = setTimeout(() => token === this.token && this.play(next, level, how), BETWEEN);
+  }
+
+  // Leaving a run early still shows what it came to.
+  endRun() {
+    const last = this.finishedPiece;
+    this.dropSession();
+    this.showResults({ ...this.conductor.empty(last), runBest: recordRun(this.store, last.how.run) });
+  }
+
+  showResults(outcome, again = false) {
+    const { summary, info, level, gains } = outcome;
+    this.outcome = outcome;
+    this.results.show(outcome, again);
     this.go('results');
     this.results.place(this.stage);
     this.results.again.focus({ focusVisible: false });
     this.say(`Finished. Score ${summary.score}, accuracy ${Math.round(summary.accuracy * 100)} percent, rank ${summary.rank}.`);
+    if (again) return;
+    if (summary.fullCombo) {
+      if (summary.counts.perfect === summary.total) this.stage.flawless?.();
+      else this.stage.fullCombo?.();
+      this.engine.effect('finale', { level: 0.5 });
+    } else this.engine.effect('reveal', { level: outcome.best ? 0.42 : 0.3 });
+    this.announce(gains);
+    outcome.kept?.then((id) => {
+      if (!id) this.notices.add({ title: 'the replay was not kept', line: 'this device has no room for it, but your score is safe' });
+    });
+    this.library.refresh();
+    document.body.dataset.level = level;
+    document.body.dataset.song = info.id;
+  }
+
+  // What this performance earned, one quiet line at a time.
+  announce(gains) {
+    if (!gains) return;
+    for (const { goal, kind } of gains.challenges) this.notices.add({ title: kind === 'daily' ? "today's challenge, done" : "this week's challenge, done", line: goal.text ?? '', sound: 'unlock' });
+    for (const id of gains.achievements) {
+      const item = ACHIEVEMENTS.find((a) => a.id === id);
+      if (item) this.notices.add({ title: item.name, line: item.line, sound: 'unlock' });
+    }
+    for (const { kind, id } of gains.unlocked) {
+      const item = COSMETICS[kind].find((x) => x.id === id);
+      if (item) this.notices.add({ title: `${item.name} is yours`, line: 'find it in appearance' });
+    }
+  }
+
+  again() {
+    const { info, level, mode, duel, run } = this.outcome;
+    if (run?.kind === 'marathon') this.play(info, level, { mode: 'marathon', set: run.id });
+    else this.play(info, level, { mode: mode.id, duel });
   }
 
   // Shift judging by how early or late the last performance ran.
@@ -424,6 +658,7 @@ export class App {
   }
 
   dropSession() {
+    if (this.session?.practice && this.session.passes) this.conductor.practised({ session: this.session, info: this.current.info, level: this.current.level });
     clearTimeout(this.startTimer);
     this.token += 1;
     this.session?.stop();
@@ -452,10 +687,19 @@ export class App {
     const { look } = this.store;
     this.song = song;
     clearTimeout(this.dressing);
-    const change = () => this.stage.setEnvironment(look.adaptive ? pairedWith(song) : look.env, instant);
+    const change = () => this.stage.setEnvironment(look.shuffle ? this.surprise(song) : look.adaptive ? pairedWith(song) : look.env, instant);
     // Moving quickly through the library should not build every environment on the way.
     if (instant || this.screen === 'play') change();
     else this.dressing = setTimeout(change, 420);
+  }
+
+  // A different place for every piece, but the same one for as long as that piece is open.
+  surprise(song) {
+    if (this.surprised?.song !== song) {
+      const open = ENVIRONMENTS.filter((e) => e.id !== this.surprised?.env && isUnlocked(this.store, 'env', e.id));
+      this.surprised = { song, env: open[Math.floor(Math.random() * open.length)].id };
+    }
+    return this.surprised.env;
   }
 
   // Direct links such as ?song=moonlight&level=easy open on that piece.
@@ -481,7 +725,11 @@ export class App {
     let time = 0;
     if (this.session) {
       time = this.session.phase === 'waiting' ? -3.5 : this.session.update(now, Math.min(this.interval * 1.5, 30) / 1000);
-      if (this.session) this.hud.update(this.session.score, time / this.session.song.duration);
+      if (this.session) {
+        this.hud.update(this.session.score, time / this.session.song.duration);
+        this.hud.follow?.(this.session, time);
+        if (this.session.practice && this.store.settings.metronome && this.session.phase === 'playing') this.metronome.update(this.session);
+      }
     }
     // After a pause the music steps back a moment; ease the picture there instead of jumping.
     if (this.session) {

@@ -48,8 +48,10 @@ export async function open(instance, url, { width = 1440, height = 900, scale = 
 }
 
 // Opens a piece through the normal loading path, then moves its transport to `from` seconds.
-export async function performFrom(page, song, level, from) {
-  await page.evaluate(async ([id, chart, start]) => {
+// `how` is what App.play takes. `honest` counts everything before `from` as missed, so that the
+// recording of the performance is a true one.
+export async function performFrom(page, song, level, from, how = {}, honest = false) {
+  await page.evaluate(async ([id, chart, start, given, whole]) => {
     const app = window.cadence;
     app.go('library');
     // Wireless headphones report their delay a moment after sound begins. A real start has its count-in for that.
@@ -59,18 +61,19 @@ export async function performFrom(page, song, level, from) {
       still = Math.abs(clock.latency - last) < 0.0002 ? still + 1 : 0;
       await new Promise(requestAnimationFrame);
     }
-    await app.play(app.songs.find((s) => s.id === id), chart);
+    await app.play(app.songs.find((s) => s.id === id), chart, given);
     clearTimeout(app.startTimer);
     const { session, stage } = app;
     const at = session.engine.ctx.currentTime + 0.4;
     session.transport.start(at, start);
     session.play(at, start);
     session.pulses = [];
-    session.judge.advance(start + session.judge.windows.good + 0.001);
-    session.cursor = session.notes.findIndex((n) => n.time > start);
     session.phase = 'playing';
+    if (whole) session.advance(start);
+    else if (!session.playback) session.judge.advance(start + session.judge.windows.good + 0.001);
+    session.cursor = session.notes.findIndex((n) => n.time > start);
     stage.pulseAt = Math.max(session.song.pulses.findIndex((p) => p[0] >= start), 0);
-  }, [song, level, from]);
+  }, [song, level, from, how, honest]);
 }
 
 // Plays the chart with real DOM key events, `lag` seconds after each note is heard.

@@ -13,8 +13,10 @@ export class Notices {
     this.node = h('div.notice', { 'aria-hidden': 'true' }, this.title, this.line);
   }
 
-  add({ title, line = '', sound = null }) {
-    this.queue.push({ title, line, sound });
+  // `now` lets a line through during a performance: something about the performance itself.
+  add({ title, line = '', sound = null }, now = false) {
+    if (now) this.queue.unshift({ title, line, sound, now });
+    else this.queue.push({ title, line, sound });
     this.say(line ? `${title}. ${line}` : title);
     if (!this.busy) this.next();
   }
@@ -26,7 +28,7 @@ export class Notices {
   }
 
   next() {
-    const item = this.held ? null : this.queue.shift();
+    const item = this.held && !this.queue[0]?.now ? null : this.queue.shift();
     this.busy = Boolean(item);
     if (!item) return;
     this.title.textContent = item.title;

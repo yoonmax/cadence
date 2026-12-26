@@ -219,6 +219,111 @@ const tests = {
     return `score ${score} survived a reload`;
   }],
 
+  'precision and flow judge in their own ways and keep out of the standard scores': [{}, async (page) => {
+    await performFrom(page, 'ode-to-joy', 'easy', 66, { mode: 'precision' }, true);
+    const strict = await page.evaluate(() => window.cadence.session.judge.windows.perfect);
+    await startBot(page, 0);
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 16000 });
+    const kept = await page.evaluate(() => ({ standard: window.cadence.store.bestFor('ode-to-joy', 'easy'), precision: window.cadence.store.bestFor('ode-to-joy', 'easy', 'precision') }));
+    assert.equal(kept.standard, null);
+    assert.ok(kept.precision.score > 0);
+    await performFrom(page, 'ode-to-joy', 'easy', 66, { mode: 'flow' }, true);
+    const loose = await page.evaluate(() => window.cadence.session.judge.windows.perfect);
+    assert.ok(Math.abs(strict / loose - 0.5) < 0.01, `${strict} against ${loose}`);
+    await startBot(page, 0);
+    await wait(2500);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.word')].some((w) => w.textContent)), false);
+    await page.waitForFunction(() => window.cadence.screen !== 'play', null, { timeout: 16000 });
+    assert.equal(await page.evaluate(() => window.cadence.store.bestFor('ode-to-joy', 'easy')), null);
+    return `perfect within ${(strict * 1000).toFixed(0)} ms instead of ${(loose * 1000).toFixed(0)}`;
+  }],
+
+  'in survival, missing everything ends the run and keeps no best': [{}, async (page) => {
+    await performFrom(page, 'fur-elise', 'hard', 20, { mode: 'survival' });
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 16000 });
+    const found = await page.evaluate(() => ({ fell: window.cadence.outcome.summary.fell, best: window.cadence.store.bestFor('fur-elise', 'hard', 'survival') }));
+    assert.deepEqual(found, { fell: true, best: null });
+  }],
+
+  'a performance is kept, plays back to the same score, and can be sent as a challenge': [{}, async (page) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await performFrom(page, 'ode-to-joy', 'easy', 62, {}, true);
+    await startBot(page, 0.02);
+    await page.waitForFunction(() => window.cadence.screen === 'results', null, { timeout: 20000 });
+    const first = await page.evaluate(async () => {
+      const { outcome, vault, shell } = window.cadence;
+      await outcome.kept;
+      const [kept] = await vault.listReplays();
+      await shell.challenge(outcome.replay);
+      return { lasting: vault.lasting, score: outcome.summary.score, kept: kept.score, bytes: kept.bytes.byteLength, link: await navigator.clipboard.readText() };
+    });
+    assert.equal(first.lasting, true);
+    assert.equal(first.kept, first.score);
+    const again = await page.evaluate(async () => {
+      const app = window.cadence;
+      const { replay } = app.outcome;
+      let seen = null;
+      const { conclude } = app.conductor;
+      app.conductor.conclude = function watched(given) {
+        seen = given.summary.score;
+        return conclude.call(this, given);
+      };
+      await app.play(app.songs.find((s) => s.id === replay.song), replay.level, { replay });
+      clearTimeout(app.startTimer);
+      const at = app.engine.ctx.currentTime + 0.3;
+      app.session.transport.start(at, 72);
+      app.session.play(at, 72);
+      app.session.phase = 'playing';
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD' }));
+      while (seen === null) await new Promise((r) => { setTimeout(r, 100); });
+      return seen;
+    });
+    assert.equal(again, first.score);
+    assert.match(first.link, /^https:\/\/play-cadence\.vercel\.app\/#duel=/);
+    await page.evaluate((hash) => { location.hash = hash; }, first.link.split('#')[1]);
+    await page.waitForSelector('.duel[open]');
+    assert.match(await page.textContent('.duel .lead'), new RegExp(first.score.toLocaleString('en-US')));
+    await page.click('.duel .primary');
+    await page.waitForFunction(() => window.cadence.session?.ghost, null, { timeout: 20000 });
+    assert.equal(await page.evaluate(() => window.cadence.session.ghost.summary.score), first.score);
+    await page.evaluate(() => { location.hash = '#duel=nonsense'; });
+    await wait(200);
+    assert.equal(await page.locator('.duel[open]').count(), 0);
+    return `${first.score} points in ${first.bytes} bytes, link of ${first.link.length} characters`;
+  }],
+
+  'practice loops a section at another speed and keeps no score': [{}, async (page) => {
+    await performFrom(page, 'fur-elise', 'normal', 30, { mode: 'practice', practice: { from: 30, to: 33, rate: 0.75 } });
+    await startBot(page, 0);
+    const began = Date.now();
+    await page.waitForFunction(() => window.cadence.session?.passes === 1, null, { timeout: 12000 });
+    const took = (Date.now() - began) / 1000;
+    await wait(2600);
+    const found = await page.evaluate(() => {
+      const { session, store } = window.cadence;
+      return { phase: session.phase, time: session.transport.songTimeAt(session.engine.ctx.currentTime), best: store.bestFor('fur-elise', 'normal') };
+    });
+    assert.equal(found.phase, 'playing');
+    assert.ok(found.time < 33 && found.time > 26, JSON.stringify(found));
+    assert.equal(found.best, null);
+    assert.ok(took > 3.6, `three seconds of music at three quarters speed took ${took} s`);
+  }],
+
+  'a marathon moves on by itself, and leaving it shows what it came to': [{}, async (page) => {
+    await performFrom(page, 'gymnopedie', 'easy', 0, { mode: 'marathon', set: 'first-light' });
+    await page.evaluate(() => {
+      const app = window.cadence;
+      const at = app.engine.ctx.currentTime + 0.2;
+      app.session.transport.start(at, app.session.end - 1);
+    });
+    await page.waitForFunction(() => window.cadence.session?.song.id === 'prelude-in-c' && window.cadence.session.phase === 'playing', null, { timeout: 25000 });
+    await page.keyboard.press('Escape');
+    await page.click('.paused .quiet:last-child');
+    await page.waitForFunction(() => window.cadence.screen === 'results');
+    const run = await page.evaluate(() => ({ ...window.cadence.outcome.run.totals }));
+    assert.equal(run.pieces, 1);
+  }],
+
   'ignoring every note misses, but the music goes on': [{}, async (page) => {
     await performFrom(page, 'canon-in-d', 'normal', 30);
     await wait(4200);

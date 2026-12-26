@@ -29,7 +29,10 @@ export class Hud {
     this.bar.style.transform = 'scaleX(0)';
     this.shownCombo = -1;
     this.shownAccuracy = '';
-    this.words.forEach((w) => w.getAnimations().forEach((a) => a.cancel()));
+    this.words.forEach((w) => {
+      w.getAnimations().forEach((a) => a.cancel());
+      w.textContent = '';
+    });
   }
 
   place(stage) {
