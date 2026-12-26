@@ -343,6 +343,9 @@ def interface(args):
 def save_index(path, songs):
     for p in SONGS:
         if p["id"] in songs:
+            with open(f"{OUT}/{p['id']}/song.json") as f:
+                song = json.load(f)
+            songs[p["id"]] |= dict(bpm=song["bpm"], counts={level: len(chart["notes"]) for level, chart in song["charts"].items()})
             songs[p["id"]]["v"] = fingerprint(*(f"{OUT}/{p['id']}/{name}" for name in ("song.json", "backing.mp3", "preview.mp3")))
     piano = f"{OUT}/piano"
     shared = fingerprint(*(f"{piano}/{name}" for name in sorted(os.listdir(piano))))

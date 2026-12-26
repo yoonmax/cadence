@@ -1,6 +1,6 @@
 {
   "name": "cadence",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "A minimalist rhythm game that turns familiar melodies into flowing light, tactile interactions, and precise musical timing.",

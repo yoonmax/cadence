@@ -74,7 +74,19 @@ final class Game: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDel
         return nil
     }
 
+    // Choosing music to import, or a performance or chart someone sent.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = false
+        panel.beginSheetModal(for: window) { answer in completionHandler(answer == .OK ? panel.urls : nil) }
+    }
+
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
         download.delegate = self
     }
 
@@ -110,6 +122,14 @@ func menus() -> NSMenu {
         ("About cadence.", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), "", []),
         ("Hide cadence.", #selector(NSApplication.hide(_:)), "h", .command),
         ("Quit cadence.", #selector(NSApplication.terminate(_:)), "q", .command),
+    ])
+    add("Edit", [
+        ("Undo", Selector(("undo:")), "z", .command),
+        ("Redo", Selector(("redo:")), "z", [.command, .shift]),
+        ("Cut", #selector(NSText.cut(_:)), "x", .command),
+        ("Copy", #selector(NSText.copy(_:)), "c", .command),
+        ("Paste", #selector(NSText.paste(_:)), "v", .command),
+        ("Select All", #selector(NSText.selectAll(_:)), "a", .command),
     ])
     add("Window", [
         ("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m", .command),
