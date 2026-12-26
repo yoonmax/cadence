@@ -14,7 +14,7 @@ export async function browser() {
 // Serves the production build unless CADENCE_URL points somewhere else.
 export async function serve() {
   if (process.env.CADENCE_URL) return { url: process.env.CADENCE_URL, stop() {} };
-  const child = spawn('npx', ['vite', 'preview'], { stdio: 'pipe', detached: true });
+  const child = spawn('npx', ['vite', 'preview', '--bypass-lock'], { stdio: 'pipe', detached: true });
   const url = 'http://localhost:5189/';
   for (let i = 0; i < 60; i += 1) {
     if (await fetch(url).then((r) => r.ok, () => false)) break;
