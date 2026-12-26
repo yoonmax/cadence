@@ -10,6 +10,7 @@ export { MOTIFS, PALETTES, DIVISIONS, createProject, tapTempo } from './project.
 export const MOST_BYTES = 200 * 1024 * 1024;
 export const MOST_SECONDS = 12 * 60;
 const LEAST_SECONDS = 5;
+const TOO_LONG = 'that piece is longer than 12 minutes. choose a shorter one.';
 
 export class WorkshopError extends Error {
   constructor(message, cause) {
@@ -20,9 +21,32 @@ export class WorkshopError extends Error {
 
 const stopped = () => new WorkshopError('stopped.');
 
+// How long a file says it is, without decoding it, or NaN when it does not say.
+function lengthOf(file) {
+  if (typeof Audio === 'undefined' || !(file instanceof Blob)) return NaN;
+  const url = URL.createObjectURL(file);
+  const audio = new Audio();
+  let timer;
+  return new Promise((done) => {
+    timer = setTimeout(done, 3000, NaN);
+    audio.onloadedmetadata = () => done(audio.duration);
+    audio.onerror = () => done(NaN);
+    audio.preload = 'metadata';
+    audio.src = url;
+  }).finally(() => {
+    clearTimeout(timer);
+    audio.onerror = null;
+    audio.removeAttribute('src');
+    audio.load();
+    URL.revokeObjectURL(url);
+  });
+}
+
 async function decode(file, ctx) {
   if (!file?.size) throw new WorkshopError('that file is empty.');
   if (file.size > MOST_BYTES) throw new WorkshopError('that file is over 200 mb. choose a smaller one.');
+  // Decoded sound is many times larger than its file, so an hour of it could exhaust memory.
+  if (await lengthOf(file) > MOST_SECONDS + 1) throw new WorkshopError(TOO_LONG);
   let bytes;
   try {
     bytes = await file.arrayBuffer();
@@ -37,7 +61,7 @@ async function decode(file, ctx) {
   } catch (error) {
     throw new WorkshopError('that file could not be read as audio. mp3, m4a and wav usually work.', error);
   }
-  if (buffer.duration > MOST_SECONDS) throw new WorkshopError('that piece is longer than 12 minutes. choose a shorter one.');
+  if (buffer.duration > MOST_SECONDS) throw new WorkshopError(TOO_LONG);
   if (buffer.duration < LEAST_SECONDS) throw new WorkshopError('that is under five seconds, too short to chart.');
   return { buffer, hash };
 }

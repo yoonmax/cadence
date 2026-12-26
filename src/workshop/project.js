@@ -25,7 +25,7 @@ const NAME = 80;
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
 const round = (x, places) => Math.round(x * 10 ** places) / 10 ** places;
 const byTime = (a, b) => a.time - b.time || a.lane - b.lane;
-const wordsOf = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, NAME);
+const wordsOf = (value) => (typeof value === 'string' ? value : '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, NAME);
 const colour = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 
 function cleanMeta(patch, base) {

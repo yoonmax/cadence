@@ -309,6 +309,13 @@ describe('chart files', () => {
     expect(project.canUndo).toBe(false);
   });
 
+  it('take only words for a name', () => {
+    const project = blank();
+    const { title } = project.meta;
+    expect(project.import(JSON.stringify({ ...JSON.parse(file), meta: { title: { toString: 1 }, composer: 4 } })).ok).toBe(true);
+    expect(project.meta.title).toBe(title);
+  });
+
   it('ignore what they were not asked to carry', () => {
     const project = blank();
     const sly = file.replace('"meta":{', '"__proto__":{"polluted":1},"meta":{"__proto__":{"polluted":1},"extra":"<img>",');

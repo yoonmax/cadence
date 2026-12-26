@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Store } from '../../src/store.js';
+import { DEFAULTS, Store } from '../../src/store.js';
 
 const memory = (start = {}) => {
   const kept = new Map(Object.entries(start));
@@ -39,7 +39,7 @@ describe('store', () => {
     store.favor('winter');
     store.played('winter', 'easy', 7);
     store.playlists.push({ id: 'a', name: 'cold', songs: ['winter'] });
-    store.runs.endless = { pieces: 4 };
+    store.runs.endless = { easy: { score: 9, accuracy: 0.8, pieces: 4 } };
     store.progress.plays = 9;
     store.taught.push('pulse');
     store.save();
@@ -47,7 +47,7 @@ describe('store', () => {
     expect(back.bestFor('winter', 'easy', 'precision').score).toBe(5);
     expect(back.bestFor('winter', 'easy')).toBeNull();
     expect([back.favorites, back.recent, back.playlists, back.runs, back.progress, back.taught]).toEqual([
-      ['winter'], [{ song: 'winter', level: 'easy', at: 7 }], [{ id: 'a', name: 'cold', songs: ['winter'] }], { endless: { pieces: 4 } }, { plays: 9 }, ['pulse'],
+      ['winter'], [{ song: 'winter', level: 'easy', at: 7 }], [{ id: 'a', name: 'cold', songs: ['winter'] }], { endless: { easy: { score: 9, accuracy: 0.8, pieces: 4 } } }, { plays: 9 }, ['pulse'],
     ]);
   });
 
@@ -91,6 +91,37 @@ describe('carrying a save elsewhere', () => {
       expect(() => store.restore(text)).toThrow(/cadence/);
     }
     expect(store.bestFor('fur-elise', 'hard')).toEqual(result);
+  });
+
+  it('leaves out whatever would break the game', () => {
+    const store = new Store(shelf());
+    const save = {
+      version: 2, charts: 2,
+      settings: { keys: [1, 2, 3, 4], colors: 'constructor', music: 'x', speed: 99, quality: {}, hud: 'yes', reduced: 'no', offset: 40 },
+      best: { moonlight: { easy: result, hard: 7, normal: { score: 'lots' } }, winter: 3 },
+      ranks: { precision: 4, survival: { winter: { easy: result } } },
+      progress: { plays: 'many', days: 3, lastDay: 'yesterday', history: { moonlight: { easy: {}, hard: [null, { score: 1, accuracy: 0.5 }, 'x'] } }, unlocked: [], achievements: { a: 1, b: {} } },
+      runs: { endless: { easy: 'far' }, marathon: 9 },
+      presets: [{ name: {}, look: {} }, { name: 'mine', look: { environment: 'nowhere' } }],
+      playlists: [{ id: {}, name: 'x' }, null],
+    };
+    store.restore(JSON.stringify({ cadence: 'save', save }));
+    expect(store.settings).toEqual({ ...DEFAULTS, speed: 2, offset: 40 });
+    expect(store.best).toEqual({ moonlight: { easy: result } });
+    expect(store.ranks).toMatchObject({ precision: {}, survival: { winter: { easy: result } } });
+    expect(store.progress).toEqual({ days: 3, history: { moonlight: { hard: [{ score: 1, accuracy: 0.5 }] } }, achievements: { a: 1 } });
+    expect(store.runs).toEqual({ endless: {} });
+    expect(store.presets.map((p) => p.name)).toEqual(['mine']);
+    expect(store.playlists).toEqual([]);
+  });
+
+  it('knows when the device refused to keep something', () => {
+    const map = shelf();
+    const store = new Store(map);
+    expect(store.save()).toBe(true);
+    map.setItem = () => { throw new Error('full'); };
+    store.record('winter', 'easy', result);
+    expect(store.kept).toBe(false);
   });
 
   it('forgets scores but keeps settings unless asked for both', () => {

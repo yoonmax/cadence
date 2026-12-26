@@ -1,3 +1,4 @@
+import { cleanProgress, cleanRuns, cleanSettings, isObject, names, object, results } from './data/clean.js';
 import { LANE_COLORS, cleanLook } from './look/registry.js';
 
 const KEY = 'cadence.v1';
@@ -28,15 +29,12 @@ export const DEFAULTS = {
   hud: { score: false, best: false, time: false, sections: true, words: true, combo: true },
 };
 
-const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-const object = (value) => (isObject(value) ? value : {});
-const names = (value) => (Array.isArray(value) ? value.filter((x) => typeof x === 'string') : []);
-
 // Everything a player keeps between visits. Replays and imported music are larger and live in
 // the vault (data/vault.js); this is only text.
 export class Store {
   constructor(storage = safeStorage()) {
     this.storage = storage;
+    this.kept = true;   // whether the last save reached the device
     this.read();
   }
 
@@ -51,20 +49,17 @@ export class Store {
       saved = {};
     }
     if (raw && saved.version !== VERSION) this.keep(raw);
-    this.settings = { ...DEFAULTS, ...object(saved.settings) };
-    if (!Array.isArray(this.settings.keys) || this.settings.keys.length !== 4) this.settings.keys = [...DEFAULTS.keys];
-    this.settings.hud = { ...DEFAULTS.hud, ...object(this.settings.hud) };
-    if (!LANE_COLORS[this.settings.colors]) this.settings.colors = DEFAULTS.colors;
+    this.settings = cleanSettings(object(saved.settings), DEFAULTS, LANE_COLORS);
     this.look = cleanLook(object(saved.look));
-    this.presets = Array.isArray(saved.presets) ? saved.presets.filter((p) => p?.name && p.look).map((p) => ({ name: String(p.name).slice(0, 32), look: cleanLook(p.look) })) : [];
-    this.best = object(saved.best);
-    this.earlier = saved.earlier;
+    this.presets = Array.isArray(saved.presets) ? saved.presets.filter((p) => p?.name && typeof p.name === 'string' && isObject(p.look)).map((p) => ({ name: p.name.slice(0, 32), look: cleanLook(p.look) })) : [];
+    this.best = results(saved.best);
+    this.earlier = isObject(saved.earlier) ? results(saved.earlier) : undefined;
     if (saved.best && saved.charts !== CHARTS) this.retire();
-    this.ranks = object(saved.ranks);          // { precision | survival | pulse: { song: { level: result } } }
-    this.runs = object(saved.runs);            // best marathons and endless runs
-    this.progress = object(saved.progress);    // owned by data/progress.js
+    this.ranks = Object.fromEntries(Object.entries(object(saved.ranks)).map(([category, table]) => [category, results(table)]));          // { precision | survival | pulse: { song: { level: result } } }
+    this.runs = cleanRuns(object(saved.runs));            // best marathons and endless runs
+    this.progress = cleanProgress(object(saved.progress));    // owned by data/progress.js
     this.favorites = names(saved.favorites);
-    this.playlists = Array.isArray(saved.playlists) ? saved.playlists.filter((p) => p?.id && p.name).map((p) => ({ id: String(p.id), name: String(p.name).slice(0, 48), songs: names(p.songs) })) : [];
+    this.playlists = Array.isArray(saved.playlists) ? saved.playlists.filter((p) => typeof p?.id === 'string' && p.id && typeof p.name === 'string' && p.name).map((p) => ({ id: p.id, name: p.name.slice(0, 48), songs: names(p.songs) })) : [];
     this.recent = Array.isArray(saved.recent) ? saved.recent.filter((r) => typeof r?.song === 'string').slice(0, RECENT) : [];
     this.taught = names(saved.taught);         // introductions already seen
     this.introduced = Boolean(saved.introduced);
@@ -90,11 +85,12 @@ export class Store {
   save() {
     try {
       this.storage?.setItem(KEY, this.pack());
-      return true;
+      this.kept = Boolean(this.storage);
     } catch {
       // Private browsing may refuse storage; the game stays playable without it.
-      return false;
+      this.kept = false;
     }
+    return this.kept;
   }
 
   // Everything here as text, to keep somewhere or carry to another device.
