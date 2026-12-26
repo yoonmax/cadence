@@ -1,7 +1,7 @@
 // Renders the pictures and the gameplay loop used by the README, link previews and app icons.
 // The loop is drawn frame by frame on a virtual clock, so it is smooth on any machine.
-import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, rmSync } from 'node:fs';
 import { browser, open, performFrom, serve } from '../tests/browser/helpers.mjs';
 
 const OUT = 'media';
@@ -47,6 +47,7 @@ async function warm(page, song, level, from, until) {
 const jobs = {
   async loop(instance, url) {
     const page = await open(instance, url, { width: 1280, height: 800, query: '?test&auto' });
+    await page.evaluate(() => Object.assign(window.cadence.store.look, { env: 'afterhours', adaptive: false, shuffle: false }));
     await warm(page, 'turkish-march', 'hard', 72, 91.4);
     const encoder = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-an', '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${OUT}/gameplay.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
     for (let i = 0; i < 9 * FPS; i += 1) {
@@ -63,8 +64,8 @@ const jobs = {
     await menu.screenshot({ path: `${OUT}/menu.png` });
     await menu.evaluate(() => {
       window.cadence.go('library');
+      window.cadence.library.choose(window.cadence.songs.findIndex((s) => s.id === 'moonlight'), false, true);
       window.cadence.library.show();
-      window.cadence.library.choose(2, false, true);
     });
     await wait(3200);
     await menu.screenshot({ path: `${OUT}/library.png` });
@@ -80,6 +81,8 @@ const jobs = {
       window.requestAnimationFrame = (fn) => window.realFrame.call(window, fn);
       window.cadence.results.countUp(window.cadence.current.summary.score);
     });
+    // Autoplay keeps nothing and says so, which is no part of a real result.
+    await results.addStyleTag({ content: '.r-note, .r-advice { visibility: hidden }' });
     await wait(2200);
     await results.screenshot({ path: `${OUT}/results.png` });
     await results.context().close();
@@ -97,6 +100,22 @@ const jobs = {
       await page.screenshot({ path: `${OUT}/${name}.png` });
       await page.context().close();
     }));
+  },
+  // Four places in one picture, each with a performance under way.
+  async places(instance, url) {
+    const four = [['nebula', 'clair-de-lune', 24], ['afterhours', 'mortals', 40], ['euphoria', 'canon-in-d', 40], ['bloom', 'fur-elise', 27]];
+    const files = [];
+    for (const [env, song, at] of four) {
+      const page = await open(instance, url, { width: 1000, height: 625, scale: 1.6, query: '?test&auto' });
+      await page.evaluate((id) => Object.assign(window.cadence.store.look, { env: id, adaptive: false, shuffle: false }), env);
+      await warm(page, song, 'normal', at - 8, at);
+      const file = `${OUT}/place-${env}.png`;
+      await page.screenshot({ path: file });
+      files.push(file);
+      await page.context().close();
+    }
+    execFileSync('ffmpeg', ['-v', 'error', '-y', ...files.flatMap((f) => ['-i', f]), '-filter_complex', '[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack', `${OUT}/places.png`]);
+    files.forEach((f) => rmSync(f));
   },
   async icons(instance, url) {
     const page = await instance.newPage();
