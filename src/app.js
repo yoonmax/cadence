@@ -545,6 +545,7 @@ export class App {
   looped(pass) {
     const { how, info, level } = this.current;
     this.stage.rewind?.(this.session);
+    this.shownFor = null;
     this.metronome.rewind(this.session);
     this.hud.looped?.(pass);
     const { climb, rate = 1 } = how.practice;

@@ -106,7 +106,7 @@ export class StripBatch {
       const o = i * 7;
       let dx = s[b] - s[a];
       let dy = s[b + 1] - s[a + 1];
-      const l = Math.hypot(dx, dy) || 1;
+      const l = Math.sqrt(dx * dx + dy * dy) || 1;
       dx /= l;
       dy /= l;
       const reach = s[o + 2];

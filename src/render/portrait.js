@@ -25,6 +25,8 @@ export class Portrait {
     this.swell = new Spring(0, { frequency: 1.6, damping: 0.7 });
     this.turn = 0;
     this.spin = new Spring(1, { frequency: 0.8 });
+    this.springs = [this.x, this.y, this.radius, this.alpha, this.full, this.reveal, this.swell, this.spin];
+    this.ring = {};
   }
 
   place(target, instant) {
@@ -80,7 +82,7 @@ export class Portrait {
   }
 
   update(dt) {
-    for (const s of [this.x, this.y, this.radius, this.alpha, this.full, this.reveal, this.swell, this.spin]) s.step(dt);
+    for (const s of this.springs) s.step(dt);
     this.turn = (this.turn + dt * 0.022 * this.spin.value) % TURN;
     if (!this.moving && !this.hot) return;
     const ease = 1 - Math.exp(-dt * 5.5);
@@ -116,10 +118,22 @@ export class Portrait {
     this.hot = glow > 0.004;
   }
 
-  draw(time, tintA, tintB, strands, weight) {
-    this.renderer.drawRing({
-      x: this.x.value, y: this.y.value, radius: this.radius.value, alpha: this.alpha.value, full: this.full.value,
-      reveal: this.reveal.value, swell: this.swell.value, turn: this.turn, time, tintA, tintB, strands, weight,
-    });
+  // `dim` fades the whole ring, for a performance that is running out of light.
+  draw(time, tintA, tintB, strands, weight, dim = 1) {
+    const ring = this.ring;
+    ring.x = this.x.value;
+    ring.y = this.y.value;
+    ring.radius = this.radius.value;
+    ring.alpha = this.alpha.value * dim;
+    ring.full = this.full.value;
+    ring.reveal = this.reveal.value;
+    ring.swell = this.swell.value;
+    ring.turn = this.turn;
+    ring.time = time;
+    ring.tintA = tintA;
+    ring.tintB = tintB;
+    ring.strands = strands;
+    ring.weight = weight;
+    this.renderer.drawRing(ring);
   }
 }

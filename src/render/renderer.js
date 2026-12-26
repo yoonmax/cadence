@@ -1,7 +1,7 @@
-import { PointBatch, StripBatch, createProgram } from './gl.js';
-import {
-  KEY_FRAG, KEY_VERT, POINT_FRAG, POINT_VERT, RING_FRAG, RING_VERT, STRIP_FRAG, STRIP_VERT,
-} from './shaders.js';
+import { PointBatch, StripBatch, createProgram, startProgram } from './gl.js';
+import { KEY_VERT, keyFrag } from './materials.js';
+import { NOTE_VERT, NoteBatch, noteFrag, noteQuad } from './notes.js';
+import { POINT_FRAG, POINT_VERT, RING_FRAG, RING_VERT, STRIP_FRAG, STRIP_VERT } from './shaders.js';
 
 export const RING_POINTS = 721;
 
@@ -13,6 +13,13 @@ export class Renderer {
     if (!gl) throw new Error('webgl2');
     this.gl = gl;
     this.letterText = ['D', 'F', 'J', 'K'];
+    // What the keys are told each frame, one vec4 per key.
+    this.frames = new Float32Array(16);
+    this.shapes = new Float32Array(16);
+    this.states = new Float32Array(16);
+    this.tints = new Float32Array(16);
+    this.bends = new Float32Array(16);
+    this.touches = new Float32Array(16);
     this.build();
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -30,10 +37,15 @@ export class Renderer {
     const { gl } = this;
     this.strip = createProgram(gl, STRIP_VERT, STRIP_FRAG);
     this.point = createProgram(gl, POINT_VERT, POINT_FRAG);
-    this.key = createProgram(gl, KEY_VERT, KEY_FRAG);
+    // The original keys and notes are always ready; anything else is built beside them.
+    this.parallel = gl.getExtension('KHR_parallel_shader_compile');
+    this.built = new Map();
+    this.keySlot = this.slot('keys', 'frosted', 2);
+    this.noteSlot = this.slot('notes', 'rings', 0);
     this.ring = createProgram(gl, RING_VERT, RING_FRAG);
     this.strips = new StripBatch(gl);
     this.points = new PointBatch(gl);
+    this.notes = new NoteBatch(gl);
     this.empty = gl.createVertexArray();
     // Shapes built from gl_VertexID need no data, but desktop drivers are quicker with slot 0 filled.
     gl.bindVertexArray(this.empty);
@@ -47,6 +59,55 @@ export class Renderer {
     this.buildRing();
     gl.enable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
+  }
+
+  program(kind, id, detail) {
+    const name = `${kind}:${id}:${detail}`;
+    let made = this.built.get(name);
+    if (!made) {
+      made = kind === 'keys' ? startProgram(this.gl, KEY_VERT, keyFrag(id, detail)) : startProgram(this.gl, NOTE_VERT, noteFrag(id));
+      made.quad = kind === 'notes' ? noteQuad(id) : 1;
+      made.label = name;
+      this.built.set(name, made);
+    }
+    return made;
+  }
+
+  slot(kind, id, detail) {
+    const now = this.program(kind, id, detail);
+    now.uniforms;    // waits for the link, once, before anything is on screen
+    return { kind, id, detail, now, next: null, age: 0 };
+  }
+
+  // Asks for a look. What is on screen stays until the new one can be drawn without a stall.
+  choose(slot, id, detail) {
+    if (slot.id !== id || slot.detail !== detail) {
+      slot.id = id;
+      slot.detail = detail;
+      slot.next = this.program(slot.kind, id, detail);
+      slot.age = 0;
+    }
+    if (!slot.next) return;
+    slot.age += 1;
+    // Without the parallel compiler, asking at once would block until the driver is done.
+    if (!this.parallel && slot.age < 8) return;
+    try {
+      if (!slot.next.ready) return;
+      slot.now = slot.next;
+    } catch (error) {
+      console.info(`${slot.next.label} cannot be drawn here`, error.message);
+    }
+    slot.next = null;
+  }
+
+  dress(keys, notes, detail) {
+    if (this.lost) return;
+    this.choose(this.keySlot, keys, detail);
+    this.choose(this.noteSlot, notes, 0);
+  }
+
+  get dressing() {
+    return Boolean(this.keySlot.next || this.noteSlot.next);
   }
 
   buildRing() {
@@ -113,9 +174,6 @@ export class Renderer {
     gl.useProgram(point.program);
     gl.uniform2f(point.uniforms.size, this.width, this.height);
     gl.uniform1f(point.uniforms.pixel, this.pixel * 0.75);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.letters);
-    gl.uniform1i(point.uniforms.letters, 0);
     this.points.flush();
   }
 
@@ -150,31 +208,82 @@ export class Renderer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  drawKeys(keys) {
-    const { gl } = this;
-    const { program, uniforms: u } = this.key;
-    gl.useProgram(program);
-    gl.bindVertexArray(this.empty);
+  flushNotes(time) {
+    const { gl, notes } = this;
+    if (!notes.count) return;
+    const made = this.noteSlot.now;
+    const u = made.uniforms;
+    gl.useProgram(made.program);
+    gl.uniform2f(u.size, this.width, this.height);
+    gl.uniform1f(u.pixel, this.pixel * 0.75);
+    gl.uniform1f(u.quad, made.quad);
+    if (u.time) gl.uniform1f(u.time, time % 600);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.letters);
     gl.uniform1i(u.letters, 0);
+    notes.flush();
+  }
+
+  // `keys` are the four keys as the stage describes them; `world` is what they may mirror:
+  // { texture, gain, time, lamp }.
+  drawKeys(keys, world) {
+    let shown = false;
+    for (let i = 0; i < 4; i += 1) {
+      const k = keys[i];
+      const o = i * 4;
+      if (k.alpha >= 0.004) shown = true;
+      this.frames[o] = k.x;
+      this.frames[o + 1] = k.y;
+      this.frames[o + 2] = k.w / 2;
+      this.frames[o + 3] = k.h / 2;
+      this.shapes[o] = k.radius;
+      this.shapes[o + 1] = k.depth;
+      this.shapes[o + 2] = k.press;
+      this.shapes[o + 3] = k.light;
+      this.states[o] = k.alpha;
+      this.states[o + 1] = k.label;
+      this.states[o + 2] = k.seed;
+      this.states[o + 3] = k.focus;
+      this.tints[o] = k.tint[0];
+      this.tints[o + 1] = k.tint[1];
+      this.tints[o + 2] = k.tint[2];
+      this.tints[o + 3] = k.scale;
+      this.bends[o] = k.downX;
+      this.bends[o + 1] = k.downY;
+      this.bends[o + 2] = k.curve;
+      this.bends[o + 3] = k.sign;
+      this.touches[o] = k.touchX;
+      this.touches[o + 1] = k.touchY;
+      this.touches[o + 2] = k.age;
+    }
+    if (!shown) return;
+    const { gl } = this;
+    const made = this.keySlot.now;
+    const u = made.uniforms;
+    gl.useProgram(made.program);
+    gl.bindVertexArray(this.empty);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, world.texture);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.letters);
+    gl.uniform1i(u.letters, 0);
+    if (u.behind) gl.uniform1i(u.behind, 1);
+    if (u.hasBehind) gl.uniform1f(u.hasBehind, world.texture ? 1 : 0);
+    if (u.behindGain) gl.uniform1f(u.behindGain, world.gain);
+    if (u.time) gl.uniform1f(u.time, world.time % 600);
+    if (u.lamp) gl.uniform3fv(u.lamp, world.lamp);
     gl.uniform2f(u.size, this.width, this.height);
     gl.uniform1f(u.pixel, this.pixel * 0.7);
-    for (const k of keys) {
-      if (k.alpha < 0.004) continue;
-      gl.uniform4f(u.frame, k.x, k.y, k.w / 2, k.h / 2);
-      gl.uniform1f(u.spread, 90 * k.scale);
-      gl.uniform1f(u.radius, k.radius);
-      gl.uniform1f(u.depth, k.depth);
-      gl.uniform1f(u.press, k.press);
-      gl.uniform1f(u.light, k.light);
-      gl.uniform1f(u.alpha, k.alpha);
-      gl.uniform1f(u.label, k.label);
-      gl.uniform1f(u.seed, k.seed);
-      gl.uniform1f(u.scale, k.scale);
-      gl.uniform1f(u.focusRing, k.focus);
-      gl.uniform3fv(u.tint, k.tint);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
+    gl.uniform4fv(u['uFrame[0]'], this.frames);
+    gl.uniform4fv(u['uShape[0]'], this.shapes);
+    gl.uniform4fv(u['uState[0]'], this.states);
+    gl.uniform4fv(u['uTint[0]'], this.tints);
+    gl.uniform4fv(u['uBend[0]'], this.bends);
+    gl.uniform4fv(u['uTouch[0]'], this.touches);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 4);
+    // The environment draws into this texture next frame; it must not stay bound for reading.
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
   }
 }
