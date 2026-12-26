@@ -21,7 +21,50 @@ Notes travel down four strings of light. Each carries the letter and color of it
 - **Chords** are joined by a bar. Play both keys together.
 - **Glides** are diamonds joined by a brighter thread. On a touchscreen you can slide through them.
 
+The first time you begin, a short lesson teaches all four, and every light in it waits for you. You can skip it, or play it again from settings.
+
 If you run early or late, the results screen says by how much and can correct it for you. If the sound itself arrives late, as it does with most Bluetooth headphones, open settings and choose *set timing by ear*. The picture, the judging and your own notes all move to match what you hear.
+
+## Ways to play
+
+| | |
+| --- | --- |
+| standard | Play the piece for a score |
+| flow | No score, no ranks, no words. Only the music |
+| precision | Half the room for error |
+| practice | Loop any section, from half speed up, with a metronome if you want one |
+| ghost | Race your own best performance, note by note |
+| survival | Mistakes drain the light. Steady playing brings it back |
+| marathon | A set of pieces without a break |
+| zen | It plays itself, and you join in when you like |
+| endless | One piece after another until you stop |
+| pulse | Notes leave the centre for a circle of targets |
+
+Precision, survival and pulse keep their own bests. In survival you start with a full light: a miss takes a tenth of it, a stray press or a dropped hold a twentieth, and every perfect or great gives a little back.
+
+**Challenges.** Send a finished performance as a link. Whoever opens it plays beside a ghost of you. The whole performance is inside the link, so nothing is uploaded, and its score is worked out again from the presses rather than believed.
+
+**Replays.** Scored performances are kept on your device and play back exactly. The best fifteen seconds can be saved as a short film. Films of the NCS recordings and of your own music have no sound, because that sound is not ours to pass on.
+
+**Your scores stay with you.** There are no accounts and no online leaderboard. Scores, replays, daily and weekly challenges and unlocked looks live in this browser, and settings can save them to a file and bring them back on another device.
+
+**A journey.** Each piece grows from *new* to *mastered* as you play it better. Finished pieces, ranks and long runs also earn some of the looks below. A challenge a day and one a week come from the date itself, so everyone gets the same ones.
+
+## Make it yours
+
+Open *appearance* to change how everything looks while it plays in front of you: fourteen places, ten key materials, eight shapes of note, eleven kinds of touch, five kinds of lane, four trails, and colours for all of it. A place can stay the same, follow the piece, or change every time. Looks can be saved under a name. Nothing there changes scoring.
+
+![Four of the places a piece can be played in](media/places.webp)
+
+Settings has the rest: note speed, separate volumes, how much the background dims, what is written on screen, lane colours made for colour-blind eyes, reduced motion, a still background and a lighter graphics level.
+
+A finished performance can also become a picture: a constellation, a tree, a galaxy and more, grown from the notes you caught.
+
+## Bring your own music
+
+Choose *add your own music* in the library and pick an mp3, m4a or wav of up to twelve minutes. cadence. listens for its tempo, beat and melody and writes three charts. You can correct the tempo by tapping, then play, or open the editor to move, add and remove notes, try a passage and undo anything.
+
+The file never leaves your device. It is opened, listened to and kept in your browser, and only you can play it. A chart can be saved to a file and shared without the music. Expect a good first draft from songs with a clear beat, and more to refine in free or very quiet music.
 
 ## The music
 
@@ -134,7 +177,7 @@ Every piece has a portrait: its melody bent into a ring, where the angle is time
 | good | ±150 ms | 50% |
 | miss | | 0% |
 
-Windows are 35% wider on easy and 15% wider on normal. Holds earn 70% for the press and 30% for the hold. Accuracy is the share of available worth you earned, and the score is `900,000 × accuracy + 100,000 × longest combo ÷ notes`. Ranks are S from 95%, A from 88%, B from 75%, and C below that. Best scores stay in your browser.
+Windows are 35% wider on easy and 15% wider on normal, and half as wide in precision. Holds earn 70% for the press and 30% for the hold. Accuracy is the share of available worth you earned, and the score is `900,000 × accuracy + 100,000 × longest combo ÷ notes`. Ranks are S from 95%, A from 88%, B from 75%, and C below that. Best scores stay in your browser.
 
 ## Play it offline on a Mac
 
@@ -159,7 +202,8 @@ npm run dev
 | `npm run build` | Production build in `dist` |
 | `npm test` | Timing, judging and chart tests on a simulated clock |
 | `npm run test:browser` | Plays the built game in Chrome with real input events (needs Playwright's Chromium or an installed Chrome) |
-| `npm run measure -- frames` | Frame pacing; `audio` and `full` record the output and play a whole piece |
+| `npm run measure -- frames` | Frame pacing; `long` plays piece after piece and watches the memory; `audio` and `full` record the output and play a whole piece |
+| `node tools/lab/shoot.mjs aurora` | Photographs an environment and times a frame of it |
 | `npm run media` | Re-renders the pictures in this README (needs ffmpeg) |
 
 Add `?song=moonlight&level=hard` to open on a piece, or `?auto` to watch the game play itself.
@@ -180,9 +224,11 @@ python tools/build.py --scores tools/scores --recordings recordings
 ```
 
 ```
-src/audio    clock, loading, mixing
-src/game     charts, judging, scoring, sessions
-src/render   shaders, strings, keys, rings, effects
+src/audio    clock, loading, mixing, listening to the music
+src/game     charts, judging, scoring, sessions, replays, modes
+src/data     progress, and what is kept on this device
+src/render   shaders, strings, keys, rings, effects, environments
+src/workshop turning your own music into charts
 src/ui       screens and dialogs
 tools        scores to performances, stems and charts
 tests        unit tests and browser scenarios
